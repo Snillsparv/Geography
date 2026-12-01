@@ -1,0 +1,238 @@
+<!-- Haiti: the old prince from the Liechtenstein image brings a broken WHITE computer to the guy who HAS control of IT. His huge blue robe = blue upper band, the red carpet = red lower band, the white computer held in the centre = white panel, its cracked screen shows the coat of arms (green palm, red-blue liberty cap, flags, cannons, green lawn). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<filter id="haiti-shadow" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2320" height="1480"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.22 0"/></filter>
+<clipPath id="haiti-robe-clip"><path d="M905 300C870 312 830 318 790 322C700 330 600 344 520 360C470 370 448 392 450 420C454 480 462 540 470 598C700 628 1220 628 1450 598C1458 540 1466 480 1470 420C1472 392 1450 370 1400 360C1320 344 1220 330 1130 322C1090 318 1050 312 1015 300Z"/></clipPath>
+<clipPath id="haiti-screen-clip"><rect x="786" y="486" width="348" height="176" rx="8"/></clipPath>
+<g id="haiti-art">
+<!-- ============ RED CARPET (red lower band) ============ -->
+<g id="haiti-carpet">
+<path d="M443.3 574h-24M1476.7 574h24M438.7 598h-24M1481.3 598h24M434 622h-24M1486 622h24M429.4 646h-24M1490.6 646h24M424.8 670h-24M1495.2 670h24M420.2 694h-24M1499.8 694h24M415.5 718h-24M1504.5 718h24M410.9 742h-24M1509.1 742h24M406.3 766h-24M1513.7 766h24M401.6 790h-24M1518.4 790h24M397 814h-24M1523 814h24" stroke="#A80C28" stroke-width="6" stroke-linecap="round" fill="none"/>
+<polygon points="396,840 1524,840 1524,856 396,856" fill="#860920"/>
+<polygon points="450,560 1470,560 1524,840 396,840" fill="#D21034"/>
+<polygon points="472.1,580 1447.9,580 1496.5,822 423.5,822" fill="none" stroke="#A80C28" stroke-width="7" stroke-linejoin="round"/>
+<path d="M446.6 806H552.6M578.6 806H598.6" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.3"/>
+</g>
+<!-- ============ THE PRINCE from Liechtenstein (blue upper band) ============ -->
+<g id="haiti-prince">
+<ellipse cx="960" cy="616" rx="520" ry="26" fill="#860920" opacity="0.5"/>
+<path d="M905 300C870 312 830 318 790 322C700 330 600 344 520 360C470 370 448 392 450 420C454 480 462 540 470 598C700 628 1220 628 1450 598C1458 540 1466 480 1470 420C1472 392 1450 370 1400 360C1320 344 1220 330 1130 322C1090 318 1050 312 1015 300Z" fill="#00209F"/>
+<g clip-path="url(#haiti-robe-clip)">
+  <!-- inner robe opening -->
+  <path d="M942 350L978 350L1000 640C972 644 948 644 920 640Z" fill="#001063"/>
+  <!-- folds -->
+  <g fill="none" stroke="#001063" stroke-width="10" stroke-linecap="round">
+    <path d="M540 470C526 520 518 570 516 640"/>
+    <path d="M626 520C614 560 608 600 608 650"/>
+    <path d="M1294 520C1306 560 1312 600 1312 650"/>
+    <path d="M1380 470C1394 520 1402 570 1404 640"/>
+  </g>
+  <!-- light on the shoulders / upper arms -->
+  <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity="0.2">
+    <path d="M760 336C680 344 600 356 540 370"/>
+    <path d="M1160 336C1240 344 1320 356 1380 370"/>
+  </g>
+  <!-- hem -->
+  <path d="M470 598C700 628 1220 628 1450 598" fill="none" stroke="#001063" stroke-width="22"/>
+</g>
+<!-- forearms: sleeves bent in towards the computer -->
+<g clip-path="url(#haiti-robe-clip)" fill="none" stroke-linecap="round">
+  <path d="M430 398C520 430 650 512 730 584M1490 398C1400 430 1270 512 1190 584" stroke="#001063" stroke-width="76"/>
+  <path d="M430 398C520 430 650 512 730 584M1490 398C1400 430 1270 512 1190 584" stroke="#00209F" stroke-width="60"/>
+  <path d="M520 410C590 440 640 472 690 512M1400 410C1330 440 1280 472 1230 512" stroke="#fff" stroke-width="9" opacity="0.2"/>
+</g>
+<!-- gold collar + medallion -->
+<path d="M886 304C918 358 1002 358 1034 304L1022 300C992 340 928 340 898 300Z" fill="#E8B21C"/>
+<circle cx="960" cy="356" r="15" fill="#FFD83D"/>
+<circle cx="956" cy="352" r="4" fill="#fff" opacity="0.45"/>
+<!-- head (same old prince) -->
+<g transform="translate(60 -70)">
+  <circle cx="794" cy="285" r="24" fill="#F3C8A2"/>
+  <circle cx="1006" cy="285" r="24" fill="#F3C8A2"/>
+  <circle cx="796" cy="287" r="11" fill="#E0A982"/>
+  <circle cx="1004" cy="287" r="11" fill="#E0A982"/>
+  <ellipse cx="900" cy="270" rx="108" ry="115" fill="#F3C8A2"/>
+  <ellipse cx="858" cy="192" rx="32" ry="13" transform="rotate(-24 858 192)" fill="#fff" opacity="0.4"/>
+  <path d="M793 262C784 232 798 204 828 192C818 214 818 238 828 258C816 264 802 268 793 262Z" fill="#DADDE3"/>
+  <path d="M1007 262C1016 232 1002 204 972 192C982 214 982 238 972 258C984 264 998 268 1007 262Z" fill="#DADDE3"/>
+  <path d="M886 160C886 140 906 134 916 148" stroke="#C3C8D0" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M840 242C852 230 868 222 884 218M916 218C932 222 948 230 960 242" stroke="#9AA0AA" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <ellipse cx="866" cy="264" rx="18" ry="22" fill="#fff"/>
+  <ellipse cx="934" cy="264" rx="18" ry="22" fill="#fff"/>
+  <circle cx="875" cy="271" r="8.5" fill="#1F1F24"/>
+  <circle cx="943" cy="271" r="8.5" fill="#1F1F24"/>
+  <ellipse cx="834" cy="306" rx="18" ry="10" fill="#EE9C88" opacity="0.55"/>
+  <ellipse cx="966" cy="306" rx="18" ry="10" fill="#EE9C88" opacity="0.55"/>
+  <ellipse cx="906" cy="300" rx="14" ry="12" fill="#E3A985"/>
+  <path d="M900 314C880 306 856 312 846 334C862 326 880 326 900 324C920 326 938 326 954 334C944 312 920 306 900 314Z" fill="#DADDE3"/>
+  <path d="M874 350q7 -6 13 0t13 0t13 0t13 0" stroke="#6B2E25" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M886 364C891 384 909 384 914 364Z" fill="#DADDE3"/>
+  <path d="M988 196c-8 12 -10 18 -10 22a10 10 0 0 0 20 0c0 -4 -2 -10 -10 -22z" fill="#7CC4F2"/>
+  <path d="M1010 238c-6 9 -7 13 -7 16a7 7 0 0 0 14 0c0 -3 -1 -7 -7 -16z" fill="#7CC4F2"/>
+</g>
+</g>
+<!-- ============ the BROKEN WHITE COMPUTER (white centre panel with the coat of arms on its screen) ============ -->
+<g id="haiti-computer">
+<!-- dangling cable + plug on the carpet -->
+<path d="M1110 728C1112 770 1090 790 1100 812C1108 830 1140 828 1150 812" fill="none" stroke="#4A525E" stroke-width="10" stroke-linecap="round"/>
+<g transform="translate(1158 800) rotate(-30)">
+  <rect x="-4" y="-12" width="30" height="24" rx="6" fill="#5A626E"/>
+  <rect x="26" y="-8" width="14" height="5" rx="2" fill="#C9CED6"/>
+  <rect x="26" y="3" width="14" height="5" rx="2" fill="#C9CED6"/>
+</g>
+<!-- case -->
+<rect x="748" y="452" width="424" height="280" rx="28" fill="#FFFFFF"/>
+<path d="M1162 472V704A24 24 0 0 1 1138 726H778A26 26 0 0 1 754 712C768 720 808 718 838 718H1132C1152 718 1158 702 1158 682Z" fill="#E4E9EF"/>
+<!-- screen bezel + screen -->
+<rect x="774" y="474" width="372" height="200" rx="16" fill="#D3DAE3"/>
+<rect x="786" y="486" width="348" height="176" rx="8" fill="#FBFDFF"/>
+<g clip-path="url(#haiti-screen-clip)">
+<path d="M782 666V638C850 630 1070 630 1138 638V666Z" fill="#3BA345"/>
+<path d="M782 638C850 630 1070 630 1138 638" fill="none" stroke="#2A8034" stroke-width="5"/>
+<path d="M952 628L882 554" stroke="#7A5A2E" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M882 554h-30v10h30Z" fill="#00209F"/>
+<path d="M882 564h-30v10h30Z" fill="#D21034"/>
+<path d="M952 628L904 536" stroke="#7A5A2E" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M904 536h-30v10h30Z" fill="#00209F"/>
+<path d="M904 546h-30v10h30Z" fill="#D21034"/>
+<path d="M968 628L1038 554" stroke="#7A5A2E" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1038 554h30v10h-30Z" fill="#00209F"/>
+<path d="M1038 564h30v10h-30Z" fill="#D21034"/>
+<path d="M968 628L1016 536" stroke="#7A5A2E" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1016 536h30v10h-30Z" fill="#00209F"/>
+<path d="M1016 546h30v10h-30Z" fill="#D21034"/>
+<path d="M953 632L955 548H965L967 632Z" fill="#B98448"/>
+<path d="M955 568h10M955 588h10M954 608h12" stroke="#8C5E2C" stroke-width="3"/>
+<path transform="translate(960 548) rotate(200)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#24883A"/>
+<path transform="translate(960 548) rotate(-20)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#24883A"/>
+<path transform="translate(960 548) rotate(165)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#2C9A42"/>
+<path transform="translate(960 548) rotate(15)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#2C9A42"/>
+<path transform="translate(960 548) rotate(-145)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#36AD4D"/>
+<path transform="translate(960 548) rotate(-35)" d="M0 0C17.4 -14 43.5 -12.6 58 7.0C40.599999999999994 2.1 17.4 7.0 0 0Z" fill="#36AD4D"/>
+<path d="M947 540C945 520 952 504 966 502C978 500 988 508 986 520C982 514 976 514 974 520L974 540Z" fill="#D21034"/>
+<circle cx="985" cy="522" r="3.5" fill="#D21034"/>
+<path d="M952 512C956 506 962 504 968 504" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.5" fill="none"/>
+<path d="M946 534H976V542C966 545 956 545 946 542Z" fill="#00209F"/>
+<g transform="translate(916 624) scale(-1 1)"><rect x="-2" y="-14" width="34" height="11" rx="5" transform="rotate(-14)" fill="#3F4753"/><circle cx="2" cy="-2" r="7" fill="#6B4A2A"/><circle cx="2" cy="-2" r="2.5" fill="#3F4753"/></g>
+<circle cx="869" cy="628" r="4.5" fill="#3F4753"/><circle cx="879" cy="628" r="4.5" fill="#3F4753"/><circle cx="874" cy="620" r="4.5" fill="#3F4753"/>
+<g transform="translate(1004 624) scale(1 1)"><rect x="-2" y="-14" width="34" height="11" rx="5" transform="rotate(-14)" fill="#3F4753"/><circle cx="2" cy="-2" r="7" fill="#6B4A2A"/><circle cx="2" cy="-2" r="2.5" fill="#3F4753"/></g>
+<circle cx="1041" cy="628" r="4.5" fill="#3F4753"/><circle cx="1051" cy="628" r="4.5" fill="#3F4753"/><circle cx="1046" cy="620" r="4.5" fill="#3F4753"/>
+<!-- mouse pointer -->
+<path d="M832 566V602L841 594L848 610L856 606L849 591H861Z" fill="#fff" stroke="#1F1F24" stroke-width="3.5" stroke-linejoin="round"/>
+<!-- glass reflection -->
+<path d="M804 642L856 500" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+</g>
+<!-- cracked glass -->
+<path d="M1078 524L1050 506M1078 524L1104 498M1078 524L1120 540M1078 524L1092 566M1078 524L1046 548L1018 556M1078 524L1072 492M1050 506L1036 490M1104 498L1118 488M1092 566L1104 590M1046 548L1040 576M1120 540L1132 534" fill="none" stroke="#4E5866" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1078 524L1068 512L1088 514Z" fill="#4E5866"/>
+<!-- floppy slot, vents, red error light -->
+<rect x="1030" y="686" width="104" height="11" rx="5.5" fill="#9AA3AF"/>
+<rect x="1030" y="686" width="104" height="4" rx="2" fill="#6F7884"/>
+<path d="M790 684h42M790 696h42" stroke="#C3CAD3" stroke-width="5" stroke-linecap="round"/>
+<circle cx="860" cy="690" r="7" fill="#E53935"/>
+<circle cx="858" cy="688" r="2.5" fill="#fff" opacity="0.7"/>
+<!-- smoke puff from the top -->
+<g id="haiti-smoke">
+  <g fill="#AEB5C0">
+    <circle cx="1132" cy="438" r="15"/><circle cx="1148" cy="428" r="13"/>
+    <circle cx="1150" cy="398" r="20"/><circle cx="1172" cy="390" r="17"/><circle cx="1160" cy="376" r="15"/>
+    <circle cx="1196" cy="350" r="27"/><circle cx="1226" cy="342" r="22"/><circle cx="1206" cy="322" r="21"/><circle cx="1176" cy="336" r="18"/>
+  </g>
+  <g fill="#C9CED6">
+    <circle cx="1130" cy="434" r="11"/>
+    <circle cx="1148" cy="392" r="15"/><circle cx="1162" cy="374" r="11"/>
+    <circle cx="1192" cy="344" r="21"/><circle cx="1206" cy="320" r="16"/><circle cx="1176" cy="332" r="12"/><circle cx="1222" cy="338" r="15"/>
+  </g>
+  <circle cx="1186" cy="330" r="6" fill="#fff" opacity="0.7"/>
+  <circle cx="1144" cy="384" r="4" fill="#fff" opacity="0.7"/>
+</g>
+</g>
+<!-- prince's hands gripping the computer -->
+<g id="haiti-hands">
+  <rect x="-12" y="-38" width="24" height="76" rx="6" transform="translate(722 576) rotate(42)" fill="#E8B21C"/>
+  <rect x="-12" y="-38" width="24" height="76" rx="6" transform="translate(1198 576) rotate(-42)" fill="#E8B21C"/>
+  <ellipse cx="750" cy="590" rx="24" ry="30" fill="#F3C8A2"/>
+  <g fill="#F3C8A2">
+    <rect x="752" y="566" width="34" height="14" rx="7"/>
+    <rect x="754" y="582" width="36" height="14" rx="7"/>
+    <rect x="752" y="598" width="32" height="14" rx="7"/>
+  </g>
+  <path d="M766 580h16M768 596h16" stroke="#E0A982" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="1170" cy="590" rx="24" ry="30" fill="#F3C8A2"/>
+  <g fill="#F3C8A2">
+    <rect x="1134" y="566" width="34" height="14" rx="7"/>
+    <rect x="1130" y="582" width="36" height="14" rx="7"/>
+    <rect x="1136" y="598" width="32" height="14" rx="7"/>
+  </g>
+  <path d="M1138 580h16M1136 596h16" stroke="#E0A982" stroke-width="3" stroke-linecap="round"/>
+</g>
+<!-- ============ the guy who HAS control of IT (map hook: brown hair, pink hands) ============ -->
+<g id="haiti-itguy">
+  <ellipse cx="1690" cy="842" rx="96" ry="12" fill="#000" opacity="0.12"/>
+  <!-- legs -->
+  <path d="M1652 712L1648 826H1682L1690 730Z" fill="#33415F"/>
+  <path d="M1700 730L1708 826H1742L1736 712Z" fill="#2A3650"/>
+  <!-- sneakers -->
+  <path d="M1606 838C1606 820 1624 814 1648 814H1684V842H1612C1608 842 1606 840 1606 838Z" fill="#EEF1F5"/>
+  <rect x="1606" y="836" width="78" height="8" rx="4" fill="#5A626E"/>
+  <path d="M1706 814H1744C1764 814 1780 822 1780 838C1780 840 1778 842 1774 842H1706Z" fill="#EEF1F5"/>
+  <rect x="1706" y="836" width="74" height="8" rx="4" fill="#5A626E"/>
+  <!-- hoodie body -->
+  <path d="M1638 588C1640 570 1660 560 1694 560C1728 560 1748 570 1750 588L1758 718C1720 728 1668 728 1630 718Z" fill="#F08A1C"/>
+  <path d="M1716 562C1734 566 1748 574 1750 588L1758 718C1744 722 1730 724 1716 725Z" fill="#CC6E0E" opacity="0.55"/>
+  <path d="M1664 664H1722L1726 700H1660Z" fill="#CC6E0E"/>
+  <!-- hood + strings -->
+  <path d="M1660 566C1672 586 1716 586 1728 566" fill="none" stroke="#CC6E0E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M1684 584V624M1704 584V620" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <!-- right arm: holding a screwdriver up, ready -->
+  <path d="M1744 592C1770 604 1786 624 1790 650" fill="none" stroke="#F08A1C" stroke-width="30" stroke-linecap="round"/>
+  <path d="M1790 650C1792 630 1796 612 1798 600" fill="none" stroke="#F08A1C" stroke-width="26" stroke-linecap="round"/>
+  <g transform="translate(1800 586) rotate(10)">
+    <rect x="-3" y="-78" width="6" height="52" rx="2" fill="#A9B1BC"/>
+    <path d="M-3 -78L0 -86L3 -78Z" fill="#A9B1BC"/>
+    <rect x="-9" y="-34" width="18" height="40" rx="7" fill="#F2C318"/>
+    <rect x="-9" y="-20" width="18" height="7" fill="#2B2F38"/>
+  </g>
+  <circle cx="1800" cy="590" r="17" fill="#F59AA6"/>
+  <path d="M1790 584h16M1790 594h16" stroke="#DD7A88" stroke-width="3" stroke-linecap="round"/>
+  <!-- left arm: reaching for the computer, open palm -->
+  <path d="M1648 594C1622 600 1598 600 1574 594" fill="none" stroke="#F08A1C" stroke-width="30" stroke-linecap="round"/>
+  <g fill="#F59AA6">
+    <ellipse cx="1556" cy="590" rx="20" ry="17"/>
+    <rect x="1520" y="570" width="34" height="11" rx="5.5"/>
+    <rect x="1516" y="582" width="38" height="11" rx="5.5"/>
+    <rect x="1520" y="594" width="34" height="11" rx="5.5"/>
+    <rect x="1536" y="556" width="12" height="26" rx="6" transform="rotate(-30 1542 570)"/>
+  </g>
+  <!-- neck + head -->
+  <rect x="1680" y="534" width="26" height="30" rx="8" fill="#E39F86"/>
+  <circle cx="1640" cy="494" r="12" fill="#F6C1A6"/>
+  <circle cx="1746" cy="494" r="12" fill="#F6C1A6"/>
+  <ellipse cx="1693" cy="488" rx="54" ry="58" fill="#F6C1A6"/>
+  <!-- big brown hair swoosh -->
+  <path d="M1640 476C1632 436 1652 410 1690 406C1730 402 1758 424 1756 470C1750 452 1738 444 1726 446C1704 452 1676 448 1660 434C1658 452 1652 468 1640 476Z" fill="#6B3F12"/>
+  <path d="M1644 440C1650 404 1700 386 1736 398C1762 408 1772 432 1762 458C1752 430 1730 418 1700 420C1676 422 1658 430 1644 440Z" fill="#4E2C0A"/>
+  <path d="M1612 430C1622 396 1660 378 1700 380C1690 392 1664 406 1650 432Z" fill="#6B3F12"/>
+  <path d="M1690 392C1704 386 1720 386 1732 392" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.3" fill="none"/>
+  <!-- glasses + eyes (looking at the computer) -->
+  <circle cx="1670" cy="490" r="8" fill="#1F1F24"/>
+  <circle cx="1712" cy="490" r="8" fill="#1F1F24"/>
+  <circle cx="1667" cy="487" r="2.5" fill="#fff"/>
+  <circle cx="1709" cy="487" r="2.5" fill="#fff"/>
+  <g fill="none" stroke="#2B2F38" stroke-width="5">
+    <circle cx="1672" cy="490" r="17"/>
+    <circle cx="1714" cy="490" r="17"/>
+    <path d="M1689 488h8M1655 486l-12 -4"/>
+  </g>
+  <path d="M1660 464l18 -4M1704 458l20 2" stroke="#4E2C0A" stroke-width="6" stroke-linecap="round"/>
+  <!-- confident grin -->
+  <path d="M1670 518C1682 534 1708 534 1720 516Z" fill="#7A2E28"/>
+  <path d="M1674 520H1716" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="1652" cy="512" rx="10" ry="6" fill="#EE9C88" opacity="0.6"/>
+  <ellipse cx="1734" cy="512" rx="10" ry="6" fill="#EE9C88" opacity="0.6"/>
+</g>
+</g>
+</defs>
+<use href="#haiti-art" x="30" y="30" filter="url(#haiti-shadow)"/>
+<use href="#haiti-art"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1YWZmMDE1Yi02MjY5LTRkY2ItOTdjMC00ZGY2ODJhNjMxOWMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLMEigkOeHz5zvDKdGatLyMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4MWU4OWJmOS1lODg0LTQ1ZWMtOTExMy00OGNjODAyNjVlYjNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoQglEvEbPYwSO7uV6uduSggAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg11lajOH43ib6SSmOvJbgeVs2YGUcmFOj5vTyWyYYLcekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOv4e+8qAHHlOzL1y2lPyBAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPOjjdCTyQgxiGndOLcg+iTOx3ZpgHSDTSS3wuzsL+hpZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUMyZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjVhZmYwMTViLTYyNjktNGRjYi05N2MwLTRkZjY4MmE2MzE5Yy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmNkZjY0NmE4LTA3MGEtNDU3MS05MDJiLWVmNjRmOTI5ZDY0ZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDXWVqM4fjeJvpJKY68luB5WzZgZRyYU6Pm9PJbJhgtx6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg1ozKRu6+/O5hK8Ck3SIA/EpKtkvokdeQiWbf6ul8TnmiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg5E65/Gf1ORd/kMsxCIuAaqbWEz5odAnrB8hwMsl/xPJ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAc152iSS32y89iItj0xid/iLeWTSEY6n76R+ZI8hcusaAevtykvtwaxQ0SDQoT+0q7wdmo55xiVH4+eTpUPLnM=</c2pa:manifest></metadata></svg>
