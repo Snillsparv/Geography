@@ -5081,6 +5081,7 @@ const introBubbla = document.getElementById('intro-bubbla');
 const introText = document.getElementById('intro-text');
 const introNasta = document.getElementById('intro-nasta');
 const introHoppa = document.getElementById('intro-hoppa');
+const introLank = document.getElementById('intro-lank');
 const tourHal = document.getElementById('tour-hal');
 
 // jordglobens ruta på skärmen: centrum via kartprojektionen, radien ur
@@ -5166,14 +5167,39 @@ function forsokInstallTips() {
   startaTour(INSTALL_TIPS, 'install-tips-klar', null);
 }
 
+// v115: nu finns flaggorna! Återvändare får veta det en gång, före de andra
+// notiserna. Nya besökare möter flaggorna i spelgenomgången (SPEL_TOUR),
+// så när den gåtts klart behövs ingen notis (nastaSteg). Bara svenska sajten.
+// Länken går till flaggalleriet och räknas som att notisen är sedd.
+const FLAGG_TIPS = [
+  { stor: true, bild: 'assets/jonas/kul.webp', knapp: 'Tack, bra att veta!',
+    lank: { text: 'Visa mig flaggorna!', href: 'flaggor.html' },
+    text: 'Psst — en nyhet! Nu kan du lära dig alla världens flaggor här, med en minnesbild till varje flagga. Välj en världsdel och tryck på Flaggor, eller bläddra bland alla flaggor på en gång!' },
+];
+function startaFlaggTips(vidSlut) {
+  if (SPRAK.lang !== 'sv') return false;
+  if (localStorage.getItem('flagg-tips-klar')) return false;
+  if (!document.body.classList.contains('startlage')) return false;
+  if (introOverlay.style.display !== 'none') return false;   // annan tur igång
+  startaTour(FLAGG_TIPS, 'flagg-tips-klar', vidSlut);
+  return true;
+}
+
 // återvändarnas korta engångsnotiser — en i taget, aldrig två på varandra
 function startaStartNotiser() {
   installTipsVantar = true;
-  const visarFeedback = startaFeedbackTips(() => {
+  const resten = () => {
+    const visarFeedback = startaFeedbackTips(() => {
+      introOverlay.style.display = 'none';
+      forsokInstallTips();
+    });
+    if (!visarFeedback) forsokInstallTips();
+  };
+  const visarFlaggor = startaFlaggTips(() => {
     introOverlay.style.display = 'none';
-    forsokInstallTips();
+    resten();
   });
-  if (!visarFeedback) forsokInstallTips();
+  if (!visarFlaggor) resten();
 }
 
 // spelvyns genomgång: förklarar lägena första gången man är inne.
@@ -5275,6 +5301,14 @@ function visaTourSteg() {
   if (s.bild) introJonas.src = s.bild;
   introText.textContent = s.text;
   introNasta.textContent = s.knapp || SPRAK.t('Nästa');
+  // notis med länk (FLAGG_TIPS): länken är huvudknappen och får fokus
+  introOverlay.classList.toggle('lank', !!s.lank);
+  introLank.hidden = !s.lank;
+  if (s.lank) {
+    introLank.textContent = s.lank.text;
+    introLank.href = s.lank.href;
+    introLank.focus({ preventScroll: true });
+  }
   if (s.el) {
     const mal = s.el();
     visaHal(mal);
@@ -5362,6 +5396,8 @@ function nastaSteg() {
     localStorage.setItem(tourNyckel, '1');
     // hela rundturen visar redan feedbackknappen — då behövs ingen notis sen
     if (tourNyckel === 'rundtur-klar') localStorage.setItem('feedback-tips-klar', '1');
+    // spelgenomgången berättar om flaggorna — då behövs ingen flaggnotis
+    if (tourNyckel === 'speltur-klar' && SPRAK.lang === 'sv') localStorage.setItem('flagg-tips-klar', '1');
     snurrLas = false;
     if (tourSlut) tourSlut();
     else introOverlay.style.display = 'none';
@@ -5385,6 +5421,8 @@ function spelTourVidBehov() {
 }
 
 introNasta.addEventListener('click', nastaSteg);
+// länken i en notis (flaggalleriet): notisen är sedd, sen går länken dit
+introLank.addEventListener('click', () => localStorage.setItem(tourNyckel, '1'));
 introHoppa.addEventListener('click', () => {
   localStorage.setItem(tourNyckel, '1');
   introOverlay.style.display = 'none';
@@ -5518,6 +5556,8 @@ document.getElementById('video-stang').addEventListener('click', stangVideo);
 videoModal.addEventListener('click', e => { if (e.target === videoModal) stangVideo(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  // en ensam notis (flaggnyheten m.fl.) stängs som med sin knapp
+  if (introOverlay.style.display !== 'none' && aktivTour.length === 1) nastaSteg();
   if (videoModal.style.display !== 'none') stangVideo();
   const rm = document.getElementById('resa-modal');
   if (rm && rm.style.display !== 'none') rm.style.display = 'none';

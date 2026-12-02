@@ -18,7 +18,7 @@ const VISA_ALLT = "try { localStorage.setItem('visa-allt', '1') } catch (e) {}";
 const utanVisaAllt = browser.newContext.bind(browser);
 browser.newContext = async (o) => { const c = await utanVisaAllt(o); await c.addInitScript(VISA_ALLT); return c; };
 const page = await browser.newPage({ viewport: { width: 1100, height: 750 } });
-await page.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')");
+await page.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')");
 const pageErrors = [];
 const reqUrls = [];
 page.on('pageerror', e => pageErrors.push(String(e)));
@@ -241,7 +241,7 @@ try {
 // (PostHog laddas aldrig lokalt — rutan och valet är rena spelet)
 try {
   const kp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
-  await kp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1')");
+  await kp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')");
   await kp.goto(BASE + '/glob.html', { waitUntil: 'domcontentloaded' });
   await kp.waitForSelector('#kakruta.inne', { timeout: 20000 });
   ok('kakrutan visas utan val', true);
@@ -277,7 +277,7 @@ try {
 // ── v72: topplistegolv från serverreglerna, tiondelar och placeringsbesked ──
 try {
   const sp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
-  await sp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')");
+  await sp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')");
   await sp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
   // vänta på SPELET, inte kartans idle: på en blixtsnabb lokal server kan
   // förladdningens arkivbyte hålla kartan i evig omritning (når aldrig
@@ -351,7 +351,7 @@ try {
 // Huvudstadsrundorna har egna topplistor (prefixet huvudstad-, samma
 // tidsgolv), egna medaljer, ingen passtämpel och ingen utmaning
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const hp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   await hp.addInitScript(INIT_LS);
   await hp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
@@ -430,7 +430,7 @@ try {
 // Vita cirklar där huvudstäderna ligger, landbilderna avslagna från start
 // (knapp för att slå på dem), riktiga musklick på globen avgör svaret
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','huvudstad')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','huvudstad')";
   const sp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   await sp.addInitScript(INIT_LS);
   await sp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
@@ -563,7 +563,7 @@ try {
 // bild och inte på någon annans (Valletta låg på Sicilien). I Utforska går
 // städerna att upptäcka som länderna: vit cirkel, klick visar staden.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const up = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   await up.addInitScript(INIT_LS);
   await up.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
@@ -661,7 +661,7 @@ try {
 // Länder/Huvudstäder mitt i. Tillbaka till startsidan: förra regionens
 // städer ska inte synas bakom 'Hela världen'.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad')";
   const eu = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   const euFel = [];
   eu.on('pageerror', e => euFel.push(String(e)));
@@ -772,7 +772,7 @@ try {
 // utmaning. Globen ligger kvar under tavlan: inga nya kartlager eller
 // källor, inert och utan omritningar (kartaTackt) tills den syns igen.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const fp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   const fFel = [];
   fp.on('pageerror', e => fFel.push(String(e)));
@@ -1802,7 +1802,7 @@ try {
 // klick innan flaggbilder.json kommit och en minnesbild som inte gick att
 // hämta.
 try {
-  const INIT_V = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_V = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const RUTA = gid => `#flaggtavla .tavla-ruta[data-gid="${gid}"]`;
   const LAGE = `(gid => {
     const b = document.querySelector('#flaggtavla .tavla-ruta[data-gid="' + gid + '"]');
@@ -2039,7 +2039,7 @@ try {
 // avslagna från start och slås på med en egen knapp (alla eller inga), och
 // quizets etikett vid pekaren är en vit "Klicka på <stad>"-ruta.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad'); localStorage.setItem('quiz-fraga','huvudstad')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad'); localStorage.setItem('quiz-fraga','huvudstad')";
   const gg = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   const ggFel = [];
   gg.on('pageerror', e => ggFel.push(String(e)));
@@ -2156,7 +2156,7 @@ try {
 // passet. Bildvalet står kvar mellan passen (som i v102), och flaggtavlan
 // med vändningen fungerar som förut efter Huvudstäder med bilderna på.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const hf = await browser.newPage({ viewport: { width: 1100, height: 750 } });
   const hfFel = [];
   hf.on('pageerror', e => hfFel.push(String(e)));
@@ -2352,7 +2352,7 @@ try {
 // Mobilen: Utforskas tips före första klicket får plats i den låga
 // bottenpanelen även med landbildsknappen, i stället för bakom sidfoten.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','land')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','land')";
   // (v105: spel-load göms före startRegion — aktivSlug sätts där, i samma
   // svep som ▶ och 🧩 visas: vänta på den i stället för en fast paus)
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && !!aktivSlug";
@@ -2473,7 +2473,7 @@ try {
 // Flaggor, och Bildquiz + Flaggors tips ryms på en rad i den fasta bredden.
 // Varje läge i Utforska har sina egna texter, hur man än växlar.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','land'); localStorage.setItem('utforska-fraga','land')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','land'); localStorage.setItem('utforska-fraga','land')";
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && !!aktivSlug";
   const UTF_TEXTER = {
     land: ['Klicka på ett land på globen<br>för att se dess form och<br>läsa om det!', 'Klicka på ett land'],
@@ -2575,7 +2575,7 @@ try {
 // mindre typsnitt. 390 × 844: efter ett fel räckte panelen inte till för att
 // skrolla bort hela rubrikraden (10 px av växeln syntes ovanför frågan).
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','flagga'); localStorage.setItem('utforska-fraga','land')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','flagga'); localStorage.setItem('utforska-fraga','land')";
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && aktivSlug === 'afrika'";
   const flaggquiz = async (w, h) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
@@ -2667,7 +2667,7 @@ try {
 // växa vid klicket (då krymper kartan och globen hoppar), och på låga
 // skärmar (Safari på små telefoner) ska tipset ändå synas ovanför sidfoten.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')";
   const ut = [];
   for (const [w, h] of [[390, 844], [375, 548], [360, 540]]) {
     for (const fraga of ['land', 'huvudstad']) {
@@ -2710,7 +2710,7 @@ try {
 // när man byter läge. Efter Flaggor står globen still vid första klicket i
 // Länder och Huvudstäder (v106:s mål), med sidhuvudets ResizeObserver igång.
 try {
-  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','land'); localStorage.setItem('utforska-fraga','flagga')";
+  const INIT_LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','land'); localStorage.setItem('utforska-fraga','flagga')";
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && !!aktivSlug"
     + " && document.body.classList.contains('flaggtavla') && !!document.querySelector('#flaggtavla .tavla-ruta')";
   const LAGE = `(() => {
@@ -2784,7 +2784,7 @@ try {
 // 560 px (zoom) faller inte mellan reglerna (då blev panelen 30vh och
 // tipset kapades).
 try {
-  const INIT = (q, u) => `localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','${q}'); localStorage.setItem('utforska-fraga','${u}')`;
+  const INIT = (q, u) => `localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','${q}'); localStorage.setItem('utforska-fraga','${u}')`;
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && !!aktivSlug";
   const tavlaKlar = " && document.body.classList.contains('flaggtavla') && !!document.querySelector('#flaggtavla .tavla-ruta')";
   const FRAGA = `(() => {
@@ -2874,7 +2874,7 @@ try {
 // världsdelens film som förut.
 try {
   // (i try: init-skriptet körs även i videons iframe, där localStorage är spärrat)
-  const INIT_LS = "try { localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad'); localStorage.setItem('quiz-fraga','land') } catch (e) {}";
+  const INIT_LS = "try { localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('utforska-fraga','huvudstad'); localStorage.setItem('quiz-fraga','land') } catch (e) {}";
   const vp = await browser.newPage({ viewport: { width: 1100, height: 760 } });
   // klicken på ▶ sätter iframens src: YouTube laddas aldrig i testerna
   await vp.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
@@ -2959,7 +2959,7 @@ try {
 // och engelska sajten har ▶ som förut. YouTube laddas aldrig (avbryts).
 try {
   const INIT = (u, q) => "try { localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej');"
-    + ` localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('utforska-fraga','${u}'); localStorage.setItem('quiz-fraga','${q}') } catch (e) {}`;
+    + ` localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('utforska-fraga','${u}'); localStorage.setItem('quiz-fraga','${q}') } catch (e) {}`;
   const YT = /youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/;
   const fFel = [];
   const nySida = async (u, q) => {
@@ -3198,7 +3198,7 @@ try {
   })()`;
   const UTAN_SR = '(() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; })()';
   const INIT = (q, u) => "try { localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej');"
-    + ` localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','${q}'); localStorage.setItem('utforska-fraga','${u}') } catch (e) {}`;
+    + ` localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','${q}'); localStorage.setItem('utforska-fraga','${u}') } catch (e) {}`;
   const YT = /youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/;
   const fFel = [];
   const sidor = [];
@@ -4070,7 +4070,7 @@ try {
     lFel.join(' | ').slice(0, 120));
   await lp.close();
   const st = await browser.newPage({ viewport: { width: 1100, height: 750 } });
-  await st.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')");
+  await st.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')");
   await st.goto(BASE + '/glob.html', { waitUntil: 'domcontentloaded' });
   await st.waitForFunction("document.body.classList.contains('startlage')", null, { timeout: 20000 });
   ok('lärarlänken syns i startläget', await st.evaluate(
@@ -4083,7 +4083,7 @@ try {
 // ── v76: namnvakten — webbadresser och fula ord på topplistorna ──
 try {
   const vp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
-  await vp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')");
+  await vp.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1')");
   await vp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
   await vp.waitForFunction("document.getElementById('spel-load').style.display === 'none'" +
     " && typeof olampligtNamn === 'function'", null, { timeout: 30000 });
@@ -4130,7 +4130,7 @@ try {
 // gick inte att trycka på och Jonas minnestext syntes aldrig. På tvären
 // (lägre än 500 px) skrollar frågan nu med panelen; på höjden står den kvar.
 try {
-  const INIT = `localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','flagga'); localStorage.setItem('utforska-fraga','land')`;
+  const INIT = `localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('quiz-fraga','flagga'); localStorage.setItem('utforska-fraga','land')`;
   const klar = "document.getElementById('spel-load').style.display === 'none' && !!aktivSlug && aktivSlug === 'sydamerika'";
   const tavlaKlar = "!!seterraTarget && document.body.classList.contains('flaggtavla') && !!document.querySelector('#flaggtavla .tavla-ruta')";
   // stega panelen genom alla skrollägen: kan knapparna nås, och hur mycket
@@ -4200,7 +4200,7 @@ try {
 // sajten (allusstates.html ur make-sajt-html) har kvar USA. Sidorna här är
 // rena (utanVisaAllt): inget visa-allt i förväg.
 try {
-  const LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+  const LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1');";
   const sidor = [];
   const ren = async (sok, init = LS, html = null) => {
     const ctx = await utanVisaAllt({ viewport: { width: 1100, height: 750 }, serviceWorkers: 'block' });
@@ -4261,7 +4261,7 @@ try {
   await b.ctx.close();
   // en ny besökare (rundturen klar, inget kakval) på ?region=usa: kakfrågan
   // väntar inte på spelgenomgången, som aldrig kommer på startsidan (kakor.js)
-  const bk = await ren('/glob.html?region=usa', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1');");
+  const bk = await ren('/glob.html?region=usa', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1');");
   let kak = true;
   try { await bk.p.waitForSelector('#kakruta.inne', { timeout: 25000 }); } catch (e) { kak = false; }
   ok('v115: ?region=usa: kakfrågan kommer som på startsidan', kak && jsFel(bk.fel).length === 0, jsFel(bk.fel).join(' | ').slice(0, 200));
@@ -4404,7 +4404,7 @@ try {
     Object.values(seo).every(Boolean) && versioner.length >= 3 && versioner.every(v => v.endsWith('?v=' + V)),
     JSON.stringify({ seo, versioner }));
 
-  const LSG = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+  const LSG = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1');";
   const gctx = await browser.newContext({ viewport: { width: 1100, height: 750 }, serviceWorkers: 'block' });
   const g = await gctx.newPage();
   const gFel = [], gUrls = [], gTrasiga = [];
@@ -4664,6 +4664,155 @@ try {
     JSON.stringify({ en: ign('en').slice(-4) }));
 } catch (e) {
   ok('v115: flaggalleriet', false, String(e && e.stack || e).slice(0, 300));
+}
+
+// ── v115: flaggnyheten för återvändare (FLAGG_TIPS i glob-spel.js) ──
+// Den som gått rundturen förut (rundtur-klar) får en gång, först av
+// startsidans notiser, veta att flaggorna finns: "Visa mig flaggorna!" går
+// till flaggalleriet, "Tack, bra att veta!" och Escape stänger. Sedd en gång
+// (flagg-tips-klar) kommer den aldrig igen. Nya besökare får rundturen, och
+// spelgenomgången (som berättar om flaggorna) sätter flagg-tips-klar.
+// Aldrig på engelska sajten. Kakrutan kliver undan medan Jonas pratar.
+try {
+  const fs = await import('node:fs'), pth = await import('node:path'), url = await import('node:url');
+  const { execFileSync } = await import('node:child_process');
+  const rot = pth.join(pth.dirname(url.fileURLToPath(import.meta.url)), '..');
+  const ATER = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+  const sidor = [];
+  const ny = async (sok, init, { w = 1100, h = 750, mobil = false, html = null } = {}) => {
+    const ctx = await utanVisaAllt({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(mobil ? { isMobile: true, hasTouch: true } : {}) });
+    sidor.push(ctx);
+    const p = await ctx.newPage();
+    const fel = [];
+    p.on('pageerror', e => fel.push(String(e)));
+    await p.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+    if (html) await p.route(BASE + '/allusstates.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    if (init) await p.addInitScript('try { ' + init + ' } catch (e) {}');
+    await p.goto(BASE + sok, { waitUntil: 'domcontentloaded' });
+    return { p, fel, ctx };
+  };
+  const UPPE = "document.getElementById('intro-overlay').style.display !== 'none'";
+  const NOTIS = `(() => { const l = document.getElementById('intro-lank'), n = document.getElementById('intro-nasta');
+    return { text: document.getElementById('intro-text').textContent, uppe: ${UPPE},
+      lank: l.hidden ? null : l.textContent, href: l.getAttribute('href'), fokus: document.activeElement === l,
+      nasta: n.textContent, hoppa: getComputedStyle(document.getElementById('intro-hoppa')).display,
+      lankFarg: getComputedStyle(l).backgroundColor, nastaFarg: getComputedStyle(n).backgroundColor,
+      klar: localStorage.getItem('flagg-tips-klar') }; })()`;
+  const jsFel = f => f.filter(e => !/firebase/i.test(e));
+  const startKlar = "document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map && map.isStyleLoaded()";
+
+  // A: återvändare ser nyheten, stänger, och den kommer inte igen
+  const a = await ny('/glob.html', ATER);
+  await a.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  await a.p.waitForTimeout(300);
+  const a1 = await a.p.evaluate(NOTIS);
+  await a.p.click('#intro-nasta');
+  await a.p.waitForTimeout(400);
+  const a2 = await a.p.evaluate(NOTIS);
+  await a.p.reload({ waitUntil: 'domcontentloaded' });
+  await a.p.waitForFunction(startKlar, null, { timeout: 45000 });
+  await a.p.waitForTimeout(4500);   // notiserna kommer 1,5 s efter att globen ritats klart
+  const a3 = await a.p.evaluate(NOTIS);
+  ok('v115: återvändare får flaggnyheten en gång (länken till galleriet är huvudknappen och har fokus), Tack stänger och den kommer inte igen',
+    a1.uppe && /alla världens flaggor/.test(a1.text) && /^Psst/.test(a1.text) && a1.lank === 'Visa mig flaggorna!' && a1.href === 'flaggor.html'
+    && a1.fokus && a1.nasta === 'Tack, bra att veta!' && a1.hoppa === 'none' && a1.lankFarg === 'rgb(255, 220, 50)' && a1.nastaFarg !== a1.lankFarg && !a1.klar
+    && !a2.uppe && a2.klar === '1' && !a3.uppe && jsFel(a.fel).length === 0,
+    JSON.stringify({ a1, a2: [a2.uppe, a2.klar], a3: a3.uppe, fel: jsFel(a.fel) }).slice(0, 400));
+  await a.ctx.close();
+
+  // B: länken går till flaggalleriet och räknas som sedd
+  const b = await ny('/glob.html', ATER);
+  await b.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  await b.p.click('#intro-lank');
+  await b.p.waitForSelector('body[data-klar]', { timeout: 20000 });
+  const bKlar = await b.p.evaluate("localStorage.getItem('flagg-tips-klar')");
+  ok('v115: flaggnyhetens "Visa mig flaggorna!" öppnar flaggalleriet och räknas som sedd',
+    new URL(b.p.url()).pathname === '/flaggor.html' && bKlar === '1', b.p.url() + ' ' + bKlar);
+  await b.ctx.close();
+
+  // C: Escape stänger (och räknas som sedd)
+  const c = await ny('/glob.html', ATER);
+  await c.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  await c.p.keyboard.press('Escape');
+  await c.p.waitForTimeout(300);
+  const cc = await c.p.evaluate(NOTIS);
+  ok('v115: Escape stänger flaggnyheten', !cc.uppe && cc.klar === '1', JSON.stringify([cc.uppe, cc.klar]));
+  await c.ctx.close();
+
+  // D: en i taget: flaggnyheten först, sedan feedbacknotisen (för den som inte sett den)
+  const d = await ny('/glob.html', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej');");
+  await d.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  const d1 = await d.p.evaluate(NOTIS);
+  await d.p.click('#intro-nasta');
+  await d.p.waitForTimeout(400);
+  const d2 = await d.p.evaluate(NOTIS);
+  ok('v115: flaggnyheten kommer före feedbacknotisen, och feedbacknotisen är som förr (utan länk)',
+    /alla världens flaggor/.test(d1.text) && d2.uppe && /Bakom brevet/.test(d2.text) && d2.lank === null && d2.nasta === 'Tack, bra att veta!',
+    JSON.stringify({ d1: d1.text.slice(0, 40), d2 }).slice(0, 300));
+  await d.ctx.close();
+
+  // E: nya besökare får rundturen, inte nyheten; spelgenomgången sätter flagg-tips-klar
+  const e = await ny('/glob.html', null);
+  await e.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  const e1 = await e.p.evaluate(NOTIS);
+  await e.ctx.close();
+  // Sydamerika: ingen delvalsruta, så spelgenomgången börjar direkt
+  const e2 = await ny('/glob.html?region=sydamerika', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');");
+  await e2.p.waitForFunction("document.getElementById('spel-load').style.display === 'none' && aktivSlug === 'sydamerika'", null, { timeout: 45000 });
+  await e2.p.waitForFunction(UPPE, null, { timeout: 20000 });
+  for (let i = 0; i < 12 && await e2.p.evaluate(UPPE); i++) { await e2.p.click('#intro-nasta'); await e2.p.waitForTimeout(250); }
+  const e3 = await e2.p.evaluate("[localStorage.getItem('speltur-klar'), localStorage.getItem('flagg-tips-klar')]");
+  ok('v115: nya besökare får rundturen (inte flaggnyheten), och klar spelgenomgång (som visar Flaggor) räknas som sedd nyhet',
+    /Det är jag som är Jonas/.test(e1.text) && e1.lank === null && !e1.klar && e3[0] === '1' && e3[1] === '1',
+    JSON.stringify({ e1: e1.text.slice(0, 50), lank: e1.lank, e3 }));
+  await e2.ctx.close();
+
+  // F: kakrutan kliver undan medan nyheten visas och kommer tillbaka efteråt
+  const f = await ny('/glob.html', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1');");
+  await f.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  await f.p.waitForTimeout(2200);
+  const KAK = "(() => { const k = document.getElementById('kakruta'); return !k ? 'ingen' : k.classList.contains('undan') ? 'undan' : k.classList.contains('inne') ? 'inne' : 'annat'; })()";
+  const f1 = await f.p.evaluate(KAK);
+  await f.p.click('#intro-nasta');
+  await f.p.waitForFunction("(() => { const k = document.getElementById('kakruta'); return !!k && k.classList.contains('inne') && !k.classList.contains('undan'); })()", null, { timeout: 10000 });
+  ok('v115: kakrutan syns inte medan flaggnyheten visas, och kommer när den stängts', f1 === 'ingen' || f1 === 'undan', f1);
+  await f.ctx.close();
+
+  // G: telefonen: bubblan och båda knapparna ryms på skärmen
+  const tel = [];
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    const g = await ny('/glob.html', ATER, { w, h, mobil: true });
+    await g.p.waitForFunction(UPPE, null, { timeout: 45000 });
+    await g.p.waitForTimeout(400);
+    tel.push(await g.p.evaluate(([w, h]) => {
+      const r = id => document.getElementById(id).getBoundingClientRect();
+      const inne = b => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.width > 0;
+      const l = r('intro-lank'), n = r('intro-nasta'), bub = r('intro-bubbla');
+      const krock = !(l.right <= n.left || n.right <= l.left || l.bottom <= n.top || n.bottom <= l.top);
+      return { w, h, bubbla: inne(bub), lank: inne(l), nasta: inne(n), krock, lankH: Math.round(l.height), nastaH: Math.round(n.height) };
+    }, [w, h]));
+    await g.ctx.close();
+  }
+  ok('v115: flaggnyheten på telefonen (390 × 844, 320 × 568, 844 × 390): bubblan och båda knapparna ryms och krockar inte',
+    tel.every(t => t.bubbla && t.lank && t.nasta && !t.krock && t.lankH >= 30 && t.nastaH >= 30), JSON.stringify(tel));
+
+  // H: aldrig på engelska sajten
+  const tmp = fs.mkdtempSync(pth.join((await import('node:os')).tmpdir(), 'nyhet-'));
+  fs.mkdirSync(pth.join(tmp, 'tools', 'sajter'), { recursive: true });
+  for (const fil of ['glob.html', 'tools/make-sajt-html.mjs', 'tools/sajter/allusstates-head.html']) fs.copyFileSync(pth.join(rot, fil), pth.join(tmp, fil));
+  execFileSync(process.execPath, [pth.join(tmp, 'tools', 'make-sajt-html.mjs')], { stdio: 'pipe' });
+  const enHtml = fs.readFileSync(pth.join(tmp, 'allusstates.html'), 'utf8');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const en = await ny('/allusstates.html', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');", { html: enHtml });
+  await en.p.waitForFunction("typeof SPRAK !== 'undefined' && SPRAK.lang === 'en' && typeof startaFlaggTips === 'function' && typeof map !== 'undefined' && !!map", null, { timeout: 45000 });
+  await en.p.waitForTimeout(5000);
+  const enRes = await en.p.evaluate(`({ uppe: ${UPPE}, text: document.getElementById('intro-text').textContent, forsok: startaFlaggTips(null),
+    klar: localStorage.getItem('flagg-tips-klar') })`);
+  ok('v115: flaggnyheten visas aldrig på engelska sajten', !/flaggor/i.test(enRes.text) && enRes.forsok === false && !enRes.klar && !enHtml.includes('flaggor.html'),
+    JSON.stringify(enRes).slice(0, 200));
+  for (const ctx of sidor) await ctx.close().catch(() => {});
+} catch (e) {
+  ok('v115: flaggnyheten', false, String(e && e.stack || e).slice(0, 300));
 }
 
 const fails = results.filter(r => !r.pass);

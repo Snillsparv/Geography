@@ -275,6 +275,13 @@
       font-weight: 800; font-size: .92rem; }
     #intro-nasta { background: #ffdc32; color: #08131f; box-shadow: 0 3px 0 #0005; }
     #intro-hoppa { background: #e8eef4; color: #56718c; }
+    /* notiser med en länk (flaggnyheten, FLAGG_TIPS i glob-spel.js): länken
+       är huvudknappen och "Tack, bra att veta!" blir den lugna */
+    .intro-knappar { flex-wrap: wrap; }
+    #intro-lank { padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: .92rem;
+      text-decoration: none; background: #ffdc32; color: #08131f; box-shadow: 0 3px 0 #0005; }
+    #intro-lank[hidden] { display: none; }
+    #intro-overlay.lank #intro-nasta { background: #e8eef4; color: #56718c; box-shadow: none; }
     /* under själva rundturs-stegen kliver Jonas åt sidan och blir halvstor
        så att strålkastarmålen (knappar m.m.) syns fritt */
     #intro-overlay.steg #intro-jonas { height: min(36vh, 320px); left: 2vw; }
@@ -295,7 +302,7 @@
       #intro-bubbla { left: 10vw; right: 10vw; bottom: 48vh; max-width: none;
         padding: 12px 14px; }
       #intro-bubbla p { font-size: .93rem; line-height: 1.35; margin-bottom: 9px; }
-      .intro-knappar button { padding: 8px 14px; font-size: .88rem; }
+      .intro-knappar button, #intro-lank { padding: 8px 14px; font-size: .88rem; }
       /* svansen pekar nedåt, mot Jonas (läget sätts av skriptet) */
       #intro-bubbla::after, #intro-overlay.hoger #intro-bubbla::after {
         left: var(--svans-x, 30px); right: auto; bottom: -18px;
@@ -926,6 +933,11 @@
       #galleri-utforska { margin: 4px auto 6px; }
       #galleri-kort { margin-top: 8px; }
     }
+    /* Låga telefoner: tipset (Utforska) och minnestexten (quizen på tvären)
+       går före länken, precis som Flaggblixts ingångar gjorde. Länken finns
+       ändå i kortets ruta Flaggan och på quizens slutsida. */
+    @media (max-width: 900px) and (max-height: 699.98px) { #galleri-utforska { display: none; } }
+    @media (max-height: 500px) and (orientation: landscape) { #galleri-quiz { display: none; } }
     /* ════ slut Flaggtavlan ══════════════════════════════════════════ */
     /* ── Mobilfinputs: allt ska rymmas utan att kännas trångt ── */
     @media (max-width: 900px) {
@@ -1183,6 +1195,7 @@
   <div id="intro-bubbla">
     <p id="intro-text"></p>
     <div class="intro-knappar">
+      <a id="intro-lank" hidden></a>
       <button id="intro-nasta" data-t>Visa mig runt!</button>
       <button id="intro-hoppa" data-t>Hoppa &ouml;ver</button>
     </div>
