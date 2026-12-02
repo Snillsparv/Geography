@@ -34,6 +34,13 @@
 //    kan vara vända samtidigt. Ett dubbelklick vänder en gång.
 //  En ny tavla (ny runda, region, Spela igen, annat läge) och en tavla som
 //  göms och visas igen börjar med alla rutor på sin vanliga sida.
+//  Flaggalleriet: "📖 Alla flaggor med minnesbilder" (flaggor.html, alla
+//    världens flaggor att vända och öva på) står i quizpanelen under
+//    Topplista, på quizens slutsida under Spela igen och i Utforskas panel
+//    (under tipset, och i kortets ruta Flaggan), så länge tavlan syns.
+//    Länken öppnar galleriet på regionens världsdel (#europa; Hela
+//    världen: alla flaggor). Engelska sajten laddar inte den här filen, så
+//    där finns inga länkar (och sidan laddas inte upp där).
 //
 // Globen ligger kvar laddad under tavlan, täckt (inte dold: en dold WebGL-duk
 // ritar om varje bildruta, se glob.html .tavla-pa), utan sina knappar, inert
@@ -56,7 +63,7 @@
 //   funktioner exploreClick showInfoCard hideExploreTooltip spela shuffle
 //             escHtml uppdateraOrdval uppdateraQuizTexter flaggKod flaggSrc
 //             FLAGG_FORM flaggTvilling laddaFlaggbilder flaggbildFor
-//             flaggbildSrc flatDirty huvudstadDirty origApplyState
+//             flaggbildSrc flatDirty huvudstadDirty origApplyState WORLD_SLUGS
 // Allt här ligger i en funktion, så inga nya globala namn kan krocka med
 // glob-spel.js; det enda som syns utåt är window.flaggtavla, som glob-spel.js
 // anropar med ?.:
@@ -100,6 +107,36 @@ window.flaggtavla = (() => {
   mer.setAttribute('aria-hidden', 'true');
   tavla.append(status, rutnat, mer);
   panel.appendChild(tavla);
+
+  // ── länkarna till flaggalleriet (flaggor.html) ──
+  // Vanliga länkar i samma flik: galleriets "Till spelet" går tillbaka till
+  // samma region. Synliga bara när tavlan syns (galleriLankar i uppdatera).
+  const galleriLank = id => {
+    const a = document.createElement('a');
+    a.id = id;
+    a.className = 'galleri-lank';
+    a.href = 'flaggor.html';
+    a.hidden = true;
+    a.innerHTML = '<span aria-hidden="true">📖</span> Alla flaggor med minnesbilder';
+    return a;
+  };
+  const galleriQuiz = galleriLank('galleri-quiz');
+  document.getElementById('seterra-game')?.appendChild(galleriQuiz);
+  const galleriKlar = galleriLank('galleri-klar');
+  document.getElementById('seterra-restart')?.after(galleriKlar);
+  // Utforska: under tipset, och när ett land valts längst ner i kortets
+  // ruta Flaggan (med Jonas minnesbild); glob.html gömmer den under tipset
+  // när kortet visas
+  const galleriUtforska = galleriLank('galleri-utforska');
+  document.getElementById('explore-ui')?.appendChild(galleriUtforska);
+  const galleriKort = galleriLank('galleri-kort');
+  document.getElementById('info-flagga')?.appendChild(galleriKort);
+  function galleriLankar(visa, utf) {
+    const href = 'flaggor.html' + (WORLD_SLUGS.includes(aktivSlug) ? '#' + aktivSlug : '');
+    for (const a of [galleriQuiz, galleriKlar, galleriUtforska, galleriKort]) a.href = href;
+    galleriQuiz.hidden = galleriKlar.hidden = !(visa && !utf);
+    galleriUtforska.hidden = galleriKort.hidden = !(visa && utf);
+  }
 
   let lage = '';                 // vad tavlan är byggd för: 'quiz' | 'utforska' | ''
   let byggdFor = '';             // läge + länder, så att den bara byggs om när den måste
@@ -195,6 +232,7 @@ window.flaggtavla = (() => {
     tackKartan(visa);
     flyttaHint(quiz);
     flyttaFlaggRuta(visa && utf);
+    galleriLankar(visa, utf);
     // kartans utforska-tooltip (upp till 4 s) ska inte ligga kvar över tavlan
     if (visa && cursorLabel.classList.contains('explore-tooltip')) hideExploreTooltip();
     if (!quiz) {

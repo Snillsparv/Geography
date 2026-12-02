@@ -4369,6 +4369,303 @@ try {
   ok('v115: släppbrytarna', false, String(e && e.stack || e).slice(0, 300));
 }
 
+// ── v115: flaggalleriet (flaggor.html) ──
+// Alla världens flaggor med Jonas minnesbilder på en egen sida (bara svenska
+// sajten): flikar per världsdel, ett kort per flagga som vänds till
+// minnesbilden med Jonas text under, Dölj namnen, Alla bilder och sök.
+// Datan kommer ur spelets egna källor: assets/flaggalleri.json genereras av
+// tools/make-flaggalleri.mjs (--check här: röd om den inte körts efter en
+// ändring av ett land, en världsdel eller FLAGG_ISO), och texterna läses
+// direkt ur assets/flaggbilder.json. Spelet länkar dit från quizpanelen med
+// Flaggor, quizens slutsida och Utforska + Flaggor (flaggtavla.js).
+// Engelska sajten har varken sidan eller länkarna.
+try {
+  const fs = await import('node:fs'), pth = await import('node:path'), url = await import('node:url');
+  const { execFileSync } = await import('node:child_process');
+  const rot = pth.join(pth.dirname(url.fileURLToPath(import.meta.url)), '..');
+  const las = f => fs.readFileSync(pth.join(rot, f), 'utf8');
+  const jsFel = f => f.filter(e => !/firebase|posthog/i.test(e));
+
+  // A: datafilen är aktuell, och sidans egna ?v= följer spelets V
+  let aktuell = true, utskrift = '';
+  try {
+    utskrift = execFileSync(process.execPath, [pth.join(rot, 'tools', 'make-flaggalleri.mjs'), '--check'], { stdio: 'pipe' }).toString();
+  } catch (e) { aktuell = false; utskrift = String(e.stderr || e); }
+  ok('v115: flaggalleriets data är aktuell (node tools/make-flaggalleri.mjs --check)', aktuell, utskrift.trim().slice(0, 200));
+  const sidHtml = las('flaggor.html');
+  const versioner = [...sidHtml.matchAll(/[\w.-]+\?v=(\d+)/g)].filter(m => !m[0].startsWith('manifest.webmanifest')).map(m => m[0]);
+  const seo = {
+    titel: /<title>Alla flaggor med minnesbilder \| Jonas geografi<\/title>/.test(sidHtml),
+    beskrivning: /<meta name="description" content="[^"]{60,}">/.test(sidHtml),
+    kanonisk: sidHtml.includes('<link rel="canonical" href="https://www.jonasgeografi.se/flaggor.html">'),
+    og: ['og:title', 'og:description', 'og:url', 'og:type'].every(t => sidHtml.includes(`property="${t}"`)),
+  };
+  ok('v115: flaggalleriet har titel, beskrivning, kanonisk adress och og-taggar, och alla sidans ?v= är spelets V',
+    Object.values(seo).every(Boolean) && versioner.length >= 3 && versioner.every(v => v.endsWith('?v=' + V)),
+    JSON.stringify({ seo, versioner }));
+
+  const LSG = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+  const gctx = await browser.newContext({ viewport: { width: 1100, height: 750 }, serviceWorkers: 'block' });
+  const g = await gctx.newPage();
+  const gFel = [], gUrls = [], gTrasiga = [];
+  g.on('pageerror', e => gFel.push(String(e)));
+  g.on('request', r => gUrls.push(r.url()));
+  g.on('response', r => { if (r.status() >= 400 && r.url().startsWith(BASE) && !/favicon/.test(r.url())) gTrasiga.push(r.status() + ' ' + r.url()); });
+  await g.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+  // produktionens rewrite "/" → glob.html (firebase.json); http-servern har den inte
+  await g.route(u => u.href.startsWith(BASE + '/') && u.pathname === '/',
+    r => r.fulfill({ status: 200, contentType: 'text/html', body: las('glob.html') }));
+  await g.addInitScript(LSG);
+  await g.goto(BASE + '/flaggor.html', { waitUntil: 'domcontentloaded' });
+  await g.waitForSelector('body[data-klar]', { timeout: 20000 });
+
+  // B: 202 kort, flikarna filtrerar efter regionernas egna config.json
+  const config = {};
+  for (const slug of ['europa', 'afrika', 'asien', 'nordamerika', 'vastindien', 'sydamerika', 'oceanien']) {
+    config[slug] = JSON.parse(las(`assets/${slug}/config.json`)).countries.map(c => c.name).sort().join('|');
+  }
+  const flikar = await g.evaluate(() => {
+    const synliga = () => [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden);
+    const ut = { kort: document.querySelectorAll('#galleri .kort').length };
+    for (const b of document.querySelectorAll('#flikar .flik')) {
+      b.click();
+      const s = synliga();
+      ut[b.dataset.flik] = { antal: s.length, namn: s.map(k => k.dataset.land).sort().join('|'), etikett: b.querySelector('.antal').textContent,
+        status: document.getElementById('status').textContent, hash: location.hash,
+        tryckta: [...document.querySelectorAll('#flikar .flik[aria-pressed="true"]')].map(x => x.dataset.flik).join(),
+        spela: document.getElementById('spela').getAttribute('href') };
+    }
+    return ut;
+  });
+  const flikFel = Object.entries(config).filter(([slug, namn]) => !flikar[slug] || flikar[slug].namn !== namn
+    || flikar[slug].etikett !== String(flikar[slug].antal) || flikar[slug].hash !== '#' + slug || flikar[slug].tryckta !== slug
+    || flikar[slug].spela !== '/?region=' + slug).map(([s]) => s);
+  ok('v115: flaggalleriet: 202 flaggor under Alla, och varje världsdel visar precis sina länder (Turkiet i Europa och Asien)',
+    flikar.kort === 202 && flikar.alla.antal === 202 && flikar.alla.etikett === '202' && flikar.alla.status === '202 flaggor från hela världen'
+    && flikar.europa.antal === 49 && flikar.afrika.antal === 55 && flikar.vastindien.antal === 9
+    && flikar.europa.namn.includes('Turkiet') && flikar.asien.namn.includes('Turkiet') && flikFel.length === 0,
+    JSON.stringify({ kort: flikar.kort, flikFel, alla: flikar.alla.antal, europa: flikar.europa && flikar.europa.status }));
+
+  // C: vändningen (musen och tangentbordet)
+  await g.click('#flikar [data-flik="europa"]');
+  const fbs = new Map(JSON.parse(las('assets/flaggbilder.json')).bilder.map(b => [b.land, b]));
+  const kortLage = land => g.evaluate(l => {
+    const k = document.querySelector(`.kort[data-land="${l}"]`);
+    const img = k.querySelector('.minnesbild');
+    return { vand: k.classList.contains('vand'), tryckt: k.querySelector('.vand-knapp').getAttribute('aria-pressed'),
+      etikett: k.querySelector('.vand-knapp').getAttribute('aria-label'), flagga: !k.querySelector('.fram').hidden,
+      bild: !k.querySelector('.bak').hidden && img.complete && img.naturalWidth > 0, src: img.getAttribute('src'),
+      text: k.querySelector('.minne').hidden ? '' : k.querySelector('.minne').innerText, namn: k.querySelector('.namn').innerText };
+  }, land);
+  const vantaVand = (land, vand) => g.waitForFunction(([l, v]) => {
+    const k = document.querySelector(`.kort[data-land="${l}"]`);
+    const img = k.querySelector('.minnesbild');
+    return k.classList.contains('vand') === v && (!v || (img.complete && img.naturalWidth > 0));
+  }, [land, vand], { timeout: 10000 });
+  await g.click('.kort[data-land="Sverige"] .vand-knapp');
+  await vantaVand('Sverige', true);
+  const sv1 = await kortLage('Sverige');
+  await g.click('.kort[data-land="Sverige"] .vand-knapp');
+  await vantaVand('Sverige', false);
+  await g.waitForTimeout(450);
+  const sv2 = await kortLage('Sverige');
+  const fbSv = fbs.get('Sverige');
+  ok('v115: flaggalleriet: ett klick vänder flaggan till Jonas minnesbild med texten under, ett klick till vänder tillbaka',
+    sv1.vand && sv1.tryckt === 'true' && !sv1.flagga && sv1.bild && sv1.src === fbSv.bild + '?h=' + fbSv.h && sv1.text.includes(fbSv.text)
+    && sv1.etikett === 'Minnesbilden för Sverige'
+    && !sv2.vand && sv2.tryckt === 'false' && sv2.flagga && sv2.text === '' && sv2.namn === 'Sverige',
+    JSON.stringify({ sv1, sv2 }).slice(0, 300));
+  await g.focus('.kort[data-land="Norge"] .vand-knapp');
+  await g.keyboard.press('Enter');
+  await vantaVand('Norge', true);
+  await g.waitForTimeout(450);
+  await g.keyboard.press('Space');
+  await vantaVand('Norge', false);
+  ok('v115: flaggalleriet: korten är knappar som vänds med Enter och mellanslag', true);
+  // Nordirland: Storbritanniens bild och noten; de fem utan text: bara bilden
+  await g.click('#flikar [data-flik="alla"]');
+  const utanText = [...fbs.values()].filter(b => !b.text).map(b => b.land);
+  for (const land of ['Nordirland', ...utanText]) await g.click(`.kort[data-land="${land}"] .vand-knapp`);
+  for (const land of ['Nordirland', ...utanText]) await vantaVand(land, true);
+  const ni = await kortLage('Nordirland');
+  const utan = await g.evaluate(l => l.map(land => {
+    const k = document.querySelector(`.kort[data-land="${land}"]`);
+    return !k.querySelector('.minnestext') && k.querySelector('.minnesbild').naturalWidth > 0;
+  }), utanText);
+  ok('v115: flaggalleriet: Nordirland visar Storbritanniens bild med noten, och de fem utan text bara bilden',
+    utanText.length === 5 && ni.src.startsWith('assets/flaggbilder/storbritannien.webp') && ni.bild
+    && ni.text.includes('Nordirland använder Storbritanniens flagga.') && utan.every(Boolean),
+    JSON.stringify({ utanText, ni: ni.src, utan }));
+  for (const land of ['Nordirland', ...utanText]) await g.click(`.kort[data-land="${land}"] .vand-knapp`);
+  for (const land of ['Nordirland', ...utanText]) await vantaVand(land, false);
+
+  // D: Dölj namnen: inga namn (inte heller för skärmläsaren) förrän kortet vänds
+  await g.click('#flikar [data-flik="sydamerika"]');
+  await g.click('#dolj-namn');
+  const dolt = await g.evaluate(() => {
+    const kort = [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden);
+    return { tryckt: document.getElementById('dolj-namn').getAttribute('aria-pressed'), antal: kort.length,
+      namn: kort.filter(k => k.querySelector('.namn').innerText.trim() !== '?').length,
+      etiketter: kort.filter(k => (k.querySelector('.vand-knapp').getAttribute('aria-label') + k.querySelector('.vand-knapp').title).includes(k.dataset.land)).length,
+      text: document.getElementById('galleri').innerText };
+  });
+  await g.click('.kort[data-land="Chile"] .vand-knapp');
+  await vantaVand('Chile', true);
+  const chile = await kortLage('Chile');
+  await g.click('#dolj-namn');
+  const igen = await g.evaluate(() => ({ tryckt: document.getElementById('dolj-namn').getAttribute('aria-pressed'),
+    namn: [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden && k.querySelector('.namn').innerText === k.dataset.land).length }));
+  ok('v115: flaggalleriet: Dölj namnen gömmer namnen (också i knapparnas etiketter), ett vänt kort visar namnet, och de kommer tillbaka',
+    dolt.tryckt === 'true' && dolt.antal === 13 && dolt.namn === 0 && dolt.etiketter === 0 && !/Chile|Brasilien|Peru/.test(dolt.text)
+    && chile.namn === 'Chile' && chile.etikett === 'Minnesbilden för Chile' && chile.bild
+    && igen.tryckt === 'false' && igen.namn === 13,
+    JSON.stringify({ dolt: { ...dolt, text: dolt.text.slice(0, 60) }, chile: chile.namn, igen }));
+  await g.click('.kort[data-land="Chile"] .vand-knapp');
+  await vantaVand('Chile', false);
+
+  // E: Alla bilder vänder alla kort i fliken, och tillbaka
+  await g.click('#alla-bilder');
+  await g.waitForFunction(() => [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden).every(k => k.classList.contains('vand')), null, { timeout: 10000 });
+  const alla = await g.evaluate(() => {
+    const kort = [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden);
+    return { tryckt: document.getElementById('alla-bilder').getAttribute('aria-pressed'), antal: kort.length,
+      bilder: kort.filter(k => !k.querySelector('.bak').hidden && k.querySelector('.fram').hidden).length,
+      texter: kort.filter(k => !k.querySelector('.minne').hidden).length,
+      utanText: kort.filter(k => !k.querySelector('.minnestext')).map(k => k.dataset.land).join() };
+  });
+  await g.click('#alla-bilder');
+  await g.waitForFunction(() => [...document.querySelectorAll('#galleri .kort')].every(k => !k.classList.contains('vand')), null, { timeout: 10000 });
+  ok('v115: flaggalleriet: Alla bilder vänder alla flaggor i fliken till minnesbilderna med texterna, och tillbaka',
+    alla.tryckt === 'true' && alla.antal === 13 && alla.bilder === 13 && alla.texter === 13 && alla.utanText === 'Franska Guyana'
+    && (await g.getAttribute('#alla-bilder', 'aria-pressed')) === 'false', JSON.stringify(alla));
+
+  // F: sökningen (utan accenter, & = och) och "Sök i hela världen"
+  const sok = async (flik, q) => {
+    await g.click(`#flikar [data-flik="${flik}"]`);
+    await g.fill('#sok', q);
+    return g.evaluate(() => [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden).map(k => k.dataset.land).join(','));
+  };
+  const s1 = await sok('alla', 'kongo'), s2 = await sok('alla', 'osterrike'), s3 = await sok('alla', 'trinidad och');
+  const s4 = await sok('europa', 'kenya');
+  const tomtSyns = await g.evaluate(() => !document.getElementById('tomt').hidden && /Sök i hela världen/.test(document.getElementById('tomt').innerText));
+  await g.click('#tomt button');
+  const s5 = await g.evaluate(() => [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden).map(k => k.dataset.land).join(',')
+    + '|' + document.querySelector('#flikar [aria-pressed="true"]').dataset.flik);
+  await g.fill('#sok', '');
+  ok('v115: flaggalleriet: sökningen hittar Kongo, osterrike, "trinidad och", och i fel världsdel erbjuder den hela världen',
+    s1 === 'Demokratiska Republiken Kongo,Kongo-Brazzaville' && s2 === 'Österrike' && s3 === 'Trinidad & Tobago'
+    && s4 === '' && tomtSyns && s5 === 'Kenya|alla', JSON.stringify({ s1, s2, s3, s4, tomtSyns, s5 }));
+
+  // G: inga trasiga bilder: varje flagga och minnesbild finns, och allt som laddats har ritats
+  const bilder = await g.evaluate(async () => {
+    const urls = new Set();
+    for (const k of document.querySelectorAll('#galleri .kort')) urls.add(k.querySelector('.flagga').getAttribute('src'));
+    const fb = (await (await fetch('assets/flaggbilder.json?v=' + Date.now())).json()).bilder;
+    for (const b of fb) urls.add(b.bild + (b.h ? '?h=' + b.h : ''));
+    const fel = [];
+    await Promise.all([...urls].map(async u => {
+      const r = await fetch(u);
+      if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) fel.push(r.status + ' ' + u);
+    }));
+    const ritade = [...document.images].filter(i => i.complete && i.getAttribute('src'));
+    return { antal: urls.size, fel, trasiga: ritade.filter(i => !i.naturalWidth).map(i => i.getAttribute('src')), ritade: ritade.length };
+  });
+  ok('v115: flaggalleriet: inga trasiga bilder (alla flaggor och minnesbilder finns, inga 404)',
+    bilder.antal > 300 && bilder.fel.length === 0 && bilder.trasiga.length === 0 && gTrasiga.length === 0,
+    JSON.stringify({ ...bilder, gTrasiga }).slice(0, 300));
+  ok('v115: flaggalleriet laddar datan med ?v=' + V + ' och har inga JS-fel',
+    gUrls.some(u => u.includes('assets/flaggalleri.json?v=' + V)) && gUrls.some(u => u.includes('assets/flaggbilder.json?v=' + V))
+    && gUrls.some(u => u.includes('kakor.js?v=' + V)) && jsFel(gFel).length === 0, jsFel(gFel).join(' | ').slice(0, 200));
+
+  // H: telefonen: två kolumner, ingen sidledsskroll, verktygsraden står kvar överst
+  const tel = [];
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    await g.setViewportSize({ width: w, height: h });
+    await g.click('#flikar [data-flik="alla"]');
+    await g.evaluate(() => scrollTo(0, 3000));
+    await g.waitForTimeout(200);
+    tel.push(await g.evaluate(() => {
+      const kort = [...document.querySelectorAll('#galleri .kort')].slice(0, 3).map(k => Math.round(k.getBoundingClientRect().top));
+      const knappar = ['dolj-namn', 'alla-bilder', 'sok'].map(id => document.getElementById(id).getBoundingClientRect());
+      return { bredd: document.scrollingElement.scrollWidth, inner: innerWidth, kolumner: kort[0] === kort[1] && kort[1] !== kort[2],
+        verktyg: Math.round(document.getElementById('verktyg').getBoundingClientRect().top),
+        knapparInne: knappar.every(r => r.left >= 0 && r.right <= innerWidth && r.width >= 30) };
+    }));
+  }
+  await g.setViewportSize({ width: 1100, height: 750 });
+  ok('v115: flaggalleriet på telefonen (390, 320): två kolumner, ingen sidledsskroll, verktygsraden står kvar överst',
+    tel.every(t => t.bredd <= t.inner && t.kolumner && t.verktyg === 0 && t.knapparInne), JSON.stringify(tel));
+
+  // I: länken tillbaka till spelet (utan att ha kommit därifrån: startsidan)
+  await g.evaluate(() => scrollTo(0, 0));
+  const tillbaka = await g.getAttribute('#till-spelet', 'href');
+  await g.click('#till-spelet');
+  await g.waitForFunction("typeof gaTillRegion === 'function' && document.body.classList.contains('startlage')", null, { timeout: 45000 });
+  ok('v115: flaggalleriets "Till spelet" går till spelets startsida', tillbaka === '/' && new URL(g.url()).pathname === '/', g.url());
+
+  // J: spelet länkar hit: Utforska + Flaggor, quizen med Flaggor (inte Länder)
+  await g.goto(BASE + '/glob.html?region=europa', { waitUntil: 'domcontentloaded' });
+  await g.waitForFunction("document.getElementById('spel-load').style.display === 'none' && aktivSlug === 'europa' && COUNTRIES.length > 0", null, { timeout: 45000 });
+  await g.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+  const LANKAR = `['galleri-quiz', 'galleri-klar', 'galleri-utforska', 'galleri-kort'].map(id => { const a = document.getElementById(id);
+    return a ? id + ':' + (a.offsetParent !== null ? 'syns' : 'dold') + ':' + a.getAttribute('href') : id + ':saknas'; }).join(' ')`;
+  const lLand = await g.evaluate(LANKAR);
+  await g.evaluate(`document.querySelector('#utforska-val [data-utforska="flagga"]').click()`);
+  await g.waitForTimeout(400);
+  const lUtf = await g.evaluate(LANKAR);
+  await g.click('#flaggtavla .tavla-ruta >> nth=2');
+  await g.waitForTimeout(500);
+  const lKort = await g.evaluate(LANKAR);
+  await g.evaluate(`document.querySelector('.mode-btn[data-mode="seterra"]').click()`);
+  await g.waitForFunction('!!seterraTarget', null, { timeout: 10000 });
+  await g.evaluate(`document.querySelector('#fraga-val [data-fraga="flagga"]').click()`);
+  await g.waitForFunction("document.body.classList.contains('flaggtavla')", null, { timeout: 10000 });
+  await g.waitForTimeout(300);
+  const lQuiz = await g.evaluate(LANKAR);
+  await g.evaluate(`document.querySelector('#fraga-val [data-fraga="land"]').click()`);
+  await g.waitForTimeout(300);
+  const lQuizLand = await g.evaluate(LANKAR);
+  const H = 'flaggor.html#europa';
+  ok('v115: spelet länkar till flaggalleriet (📖 Alla flaggor med minnesbilder) i Utforska + Flaggor och quizen med Flaggor, inte med Länder',
+    !/syns/.test(lLand)
+    && lUtf === `galleri-quiz:dold:${H} galleri-klar:dold:${H} galleri-utforska:syns:${H} galleri-kort:dold:${H}`
+    && lKort === `galleri-quiz:dold:${H} galleri-klar:dold:${H} galleri-utforska:dold:${H} galleri-kort:syns:${H}`
+    && lQuiz === `galleri-quiz:syns:${H} galleri-klar:dold:${H} galleri-utforska:dold:${H} galleri-kort:dold:${H}`
+    && !/syns/.test(lQuizLand)
+    && (await g.textContent('#galleri-quiz')).trim() === '📖 Alla flaggor med minnesbilder',
+    JSON.stringify({ lLand, lUtf, lKort, lQuiz, lQuizLand }));
+  // klicket: galleriet öppnas på Europa, och Till spelet går tillbaka till Europa
+  await g.evaluate(`document.querySelector('.mode-btn[data-mode="explore"]').click()`);
+  await g.waitForTimeout(400);
+  await g.locator('.galleri-lank:visible').first().click();
+  await g.waitForSelector('body[data-klar]', { timeout: 20000 });
+  const fran = await g.evaluate(() => ({ flik: document.querySelector('#flikar [aria-pressed="true"]').dataset.flik,
+    antal: [...document.querySelectorAll('#galleri .kort')].filter(k => !k.hidden).length,
+    tillbaka: document.getElementById('till-spelet').getAttribute('href'), spela: document.getElementById('spela').getAttribute('href') }));
+  ok('v115: länken från spelet öppnar galleriet på regionens världsdel, och Till spelet går tillbaka dit',
+    fran.flik === 'europa' && fran.antal === 49 && fran.tillbaka === '/?region=europa' && fran.spela === '/?region=europa',
+    JSON.stringify(fran));
+  await gctx.close();
+
+  // K: inte på engelska sajten: målet en laddar inte upp sidan eller datan,
+  // och engelska bygget (make-sajt-html) nämner den inte
+  const fb = JSON.parse(las('firebase.json'));
+  const ign = t => fb.hosting.find(h => h.target === t).ignore;
+  const tmp = fs.mkdtempSync(pth.join((await import('node:os')).tmpdir(), 'galleri-'));
+  fs.mkdirSync(pth.join(tmp, 'tools', 'sajter'), { recursive: true });
+  for (const f of ['glob.html', 'tools/make-sajt-html.mjs', 'tools/sajter/allusstates-head.html']) fs.copyFileSync(pth.join(rot, f), pth.join(tmp, f));
+  execFileSync(process.execPath, [pth.join(tmp, 'tools', 'make-sajt-html.mjs')], { stdio: 'pipe' });
+  const enHtml = fs.readFileSync(pth.join(tmp, 'allusstates.html'), 'utf8');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  ok('v115: flaggalleriet finns inte på engelska sajten (firebase.json en: ignore; engelska bygget nämner det inte)',
+    ign('en').includes('flaggor.html') && ign('en').includes('assets/flaggalleri.json')
+    && !ign('sv').includes('flaggor.html') && !ign('sv').includes('assets/flaggalleri.json')
+    && !enHtml.includes('flaggor.html') && !/<script src="flaggtavla\.js/.test(enHtml) && /<script src="flaggtavla\.js/.test(las('glob.html')),
+    JSON.stringify({ en: ign('en').slice(-4) }));
+} catch (e) {
+  ok('v115: flaggalleriet', false, String(e && e.stack || e).slice(0, 300));
+}
+
 const fails = results.filter(r => !r.pass);
 console.log(`\n${results.length - fails.length}/${results.length} godkända`);
 await browser.close();

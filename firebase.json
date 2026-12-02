@@ -163,7 +163,9 @@
         "flaggblixt.js",
         "assets/flaggbilder/**",
         "assets/flaggbilder.json",
-        "assets/flaggor/**"
+        "assets/flaggor/**",
+        "assets/flaggalleri.json",
+        "flaggor.html"
       ],
       "rewrites": [
         {

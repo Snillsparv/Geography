@@ -904,6 +904,28 @@
       body.flaggtavla .info-panel:has(#explore-ui:not([style*="none"])) {
         height: var(--utforska-hojd); max-height: var(--utforska-hojd); }
     }
+    /* Länkarna till flaggalleriet (flaggtavla.js galleriLankar): under
+       Topplista i quizpanelen, under Spela igen på slutsidan och i Utforska
+       under tipset, och när kortet visas i dess ruta Flaggan i stället.
+       Bara när tavlan syns (svenska sajten). */
+    .galleri-lank { display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: fit-content; max-width: 100%; margin: 0 auto; padding: 7px 14px; border-radius: 10px;
+      border: 1px solid rgba(91, 191, 255, .4); background: #10243a; color: #9fd6f5;
+      font-weight: 800; font-size: .85rem; line-height: 1.2; text-align: center;
+      text-decoration: none; }
+    .galleri-lank:hover { background: #163152; color: #cfeaff; }
+    .galleri-lank:focus-visible { outline: 3px solid #5bbfff; outline-offset: 2px; }
+    .galleri-lank[hidden] { display: none; }
+    body.flaggtavla #seterra-game > .galleri-lank { order: 3; }
+    #galleri-klar { margin-top: 12px; }
+    #galleri-utforska { margin-top: 14px; }
+    #info-card.active ~ #galleri-utforska { display: none; }
+    #galleri-kort { margin: 10px auto 2px; }
+    @media (max-width: 900px) {
+      .galleri-lank { padding: 6px 12px; font-size: .8rem; }
+      #galleri-utforska { margin: 4px auto 6px; }
+      #galleri-kort { margin-top: 8px; }
+    }
     /* ════ slut Flaggtavlan ══════════════════════════════════════════ */
     /* ── Mobilfinputs: allt ska rymmas utan att kännas trångt ── */
     @media (max-width: 900px) {

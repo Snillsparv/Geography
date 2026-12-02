@@ -345,6 +345,31 @@ för att se allt (sparas i webbläsaren tills `?visa=normal`).
 `test/regress.mjs` kör med `?visa=allt`-läget påslaget, utom i sina egna
 tester av brytarna (v115).
 
+### Flaggalleriet (flaggor.html)
+
+`flaggor.html` är alla världens flaggor med Jonas minnesbilder, att vända
+och öva på (bara svenska sajten: målet `en` i firebase.json laddar inte upp
+sidan eller datan). Spelet länkar dit från quizpanelen med Flaggor, quizens
+slutsida och Utforska + Flaggor (`flaggtavla.js`, som engelska sajten inte
+laddar). Sidan läser två filer:
+
+- `assets/flaggalleri.json` — världsdelarna och varje lands flagga,
+  genererad ur spelets egna källor (regionernas `config.json`, `FLAGG_ISO`
+  och `WORLD_SLUGS` i glob-spel.js):
+
+  ```bash
+  node tools/make-flaggalleri.mjs           # skriver filen
+  node tools/make-flaggalleri.mjs --check   # felkod 1 om den är inaktuell
+  ```
+
+  Kör skriptet när ett land, en världsdel eller en flaggkod ändras;
+  `test/regress.mjs` kör `--check`.
+- `assets/flaggbilder.json` — minnesbilderna och texterna, samma fil som
+  spelet läser. En ny eller ändrad text syns direkt, utan att något
+  genereras om.
+
+Sidan har egna `?v=` (datan och kakor.js) som bumpas med `V` i glob-spel.js.
+
 Debugging: `--window z:x0:y0[:x1:y1]` renders only that tile range
 (combine with `--save DIR` and inspect the webp files directly).
 
