@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Flaggalleriet (bara svenska sajten): alla världens flaggor med Jonas
+       minnesbilder, att bläddra och öva i. Länkas från spelet (flaggtavla.js:
+       quizpanelen med Flaggor och Utforska + Flaggor). Engelska sajten
+       laddar inte upp sidan (firebase.json, målet en: ignore).
+       Data: assets/flaggalleri.json (världsdelar och flaggor, genererad av
+       tools/make-flaggalleri.mjs ur spelets egna källor) och
+       assets/flaggbilder.json (minnesbilderna och texterna, samma fil som
+       spelet läser). Versionen (?v=) följer spelets: bumpa ?v= här, i
+       skripttaggen och i DATA nedan, med V i glob-spel.js. -->
+  <title>Alla flaggor med minnesbilder | Jonas geografi</title>
+  <meta name="description" content="Alla världens 202 flaggor med Jonas minnesbilder: varje flagga har en tecknad bild där färgerna och formerna blir en liten scen som hjälper dig att minnas landet. Vänd flaggorna, gissa och öva gratis.">
+  <link rel="canonical" href="https://www.jonasgeografi.se/flaggor.html">
+  <meta property="og:title" content="Alla världens flaggor med minnesbilder">
+  <meta property="og:description" content="Varje flagga har en minnesbild där flaggans färger och former blir en liten scen. Vänd flaggorna och öva på alla världens länder!">
+  <meta property="og:url" content="https://www.jonasgeografi.se/flaggor.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_SE">
+  <meta property="og:site_name" content="Jonas geografi">
+  <link rel="manifest" href="manifest.webmanifest?v=58">
+  <meta name="theme-color" content="#02060d">
+  <link rel="apple-touch-icon" href="assets/design/ikon-180.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-padding-top: 120px; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #02060d;
+      color: #b0c8d8;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .himmel { background: radial-gradient(ellipse at 50% -30%, #123150 0%, #0b1a2c 45%, #02060d 80%); }
+    .sida { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+      white-space: nowrap; }
+    a { color: #7ec8e3; }
+    :focus-visible { outline: 3px solid #5bbfff; outline-offset: 2px; }
+
+    /* ── överst: tillbaka till spelet ── */
+    .topp { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-top: 14px; }
+    .tillbaka { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: 10px; border: 1px solid rgba(91, 191, 255, .35); background: rgba(13, 27, 45, .8);
+      color: #7ec8e3; font-weight: 700; font-size: .9rem; text-decoration: none; }
+    .tillbaka:hover { background: #14243a; color: #bfe6ff; }
+    .varumarke { color: #5bbfff; font-weight: 600; font-size: 1rem; white-space: nowrap; }
+
+    /* ── introt: Jonas och pratbubblan ── */
+    .intro { padding: 10px 0 18px; }
+    h1 { color: #ffdc32; font-size: clamp(1.55rem, 5.2vw, 2.5rem); line-height: 1.15;
+      text-shadow: 3px 3px 0 #0009, 0 0 26px #2e9eff44; transform: rotate(-1.5deg);
+      margin: 14px 0 12px; text-align: center; }
+    .prat { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: end;
+      max-width: 760px; margin: 0 auto; }
+    .prat img { width: 84px; height: auto; display: block; filter: drop-shadow(0 6px 14px #000a); }
+    .bubbla { position: relative; align-self: center; background: #fff; color: #1f2a37;
+      border-radius: 18px; padding: 11px 14px; font-size: .9rem; line-height: 1.42;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+    .bubbla::before { content: ''; position: absolute; left: -9px; bottom: 26px; border: 10px solid transparent;
+      border-left: 0; border-right-color: #fff; }
+    .bubbla b { color: #14243a; }
+    .hur { max-width: 760px; margin: 12px auto 0; text-align: center; color: #9cc0d8; font-size: .9rem; }
+    @media (min-width: 600px) {
+      .prat { grid-template-columns: 130px 1fr; gap: 16px; }
+      .prat img { width: 130px; }
+      .bubbla { font-size: 1.02rem; padding: 16px 20px; }
+      .hur { font-size: .95rem; }
+    }
+
+    /* ── verktygsraden: världsdelarna, sök och övningsknapparna (står kvar
+       överst när man skrollar) ── */
+    .verktyg { position: sticky; top: 0; z-index: 10; background: rgba(4, 11, 21, .94);
+      border-bottom: 1px solid rgba(91, 191, 255, .14); box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+    @supports (backdrop-filter: blur(6px)) {
+      .verktyg { background: rgba(4, 11, 21, .82); backdrop-filter: blur(8px); }
+    }
+    .verktyg .sida { padding-top: 9px; padding-bottom: 9px; }
+    /* utrymme runt flikarna för fokusramen (raden skrollar i sidled) */
+    .flikar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 5px;
+      margin: -5px; }
+    .flikar::-webkit-scrollbar { display: none; }
+    .flikar.mer-hoger { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
+      mask-image: linear-gradient(90deg, #000 82%, transparent); }
+    .flik { flex: none; padding: 6px 13px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(120, 220, 190, .3); background: rgba(0, 0, 0, .28); color: #9cc0d8;
+      font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.25; white-space: nowrap;
+      transition: background .15s, color .15s, border-color .15s; }
+    .flik .antal { margin-left: 5px; font-size: .78em; font-weight: 600; opacity: .7; }
+    .flik:hover { background: rgba(255, 255, 255, .07); color: #e2f1fb; }
+    .flik[aria-pressed="true"] { background: rgba(120, 220, 190, .22); border-color: rgba(120, 220, 190, .7);
+      color: #d2fff0; }
+    .rad2 { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+    .sok { position: relative; flex: 1 1 160px; min-width: 0; max-width: 340px; }
+    .sok::before { content: ''; position: absolute; left: 11px; top: 50%; width: 15px; height: 15px;
+      transform: translateY(-50%); pointer-events: none; opacity: .75;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239cc0d8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+    /* 16 px: mindre text gör att iPhone zoomar in när rutan får fokus */
+    .sok input { width: 100%; padding: 6px 12px 6px 33px; border-radius: 999px;
+      border: 1px solid rgba(91, 191, 255, .3); background: rgba(255, 255, 255, .07); color: #e6eef7;
+      font: inherit; font-size: 16px; line-height: 1.4; }
+    .sok input::placeholder { color: #7ea6c4; }
+    .sok input::-webkit-search-cancel-button { filter: invert(.8); }
+    .vaxel { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
+      border-radius: 999px; border: 1px solid rgba(232, 197, 71, .45); background: rgba(232, 197, 71, .12);
+      color: #f0d264; font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.25;
+      white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+    .vaxel:hover { background: rgba(232, 197, 71, .24); }
+    .vaxel[aria-pressed="true"] { background: #f0d264; border-color: #f0d264; color: #14243a; }
+    .vaxel .ikon { font-size: 1rem; line-height: 1; }
+    @media (max-width: 479.98px) {
+      .rad2 { gap: 6px; }
+      .vaxel { gap: 4px; padding: 6px 8px; font-size: .8rem; }
+      .vaxel .ikon { font-size: .95rem; }
+      .sok::before { left: 10px; }
+      .sok input { padding: 6px 6px 6px 30px; }
+    }
+    /* de smalaste telefonerna: knapparna bara med sin bild (namnet står i
+       aria-label och title) */
+    @media (max-width: 359.98px) {
+      .vaxel { padding: 6px 10px; }
+      .vaxel .text { display: none; }
+    }
+
+    /* ── tavlan med flaggorna (ljusgrå som spelets flaggtavla) ── */
+    .status { margin: 14px 2px 0; color: #7ea6c4; font-size: .88rem; min-height: 1.4em; }
+    .tavla { margin: 8px 0 0; background: #e9ebee; border-radius: 18px; padding: 14px 10px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+    .galleri { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+      gap: 10px 8px; align-items: start; }
+    @media (min-width: 600px) {
+      .tavla { padding: 20px 18px 24px; }
+      .galleri { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px 12px; }
+    }
+    @media (min-width: 1000px) {
+      .galleri { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 14px; }
+    }
+    .kort { position: relative; padding: 7px; border-radius: 12px;
+      transition: background .25s, box-shadow .25s; }
+    .kort[hidden] { display: none; }
+    /* vänd till minnesbilden: kortet blir vitt, med namnet och Jonas text */
+    .kort.vand { background: #fff; box-shadow: 0 4px 16px rgba(20, 30, 45, .2); }
+    .vand-knapp { position: relative; display: block; width: 100%; padding: 0; border: 0;
+      background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 6px;
+      transition: transform .15s ease; }
+    .vand-knapp:focus { outline: none; }
+    .vand-knapp:focus-visible { outline: 3px solid #2f80d1; outline-offset: 3px; }
+    .yta { position: relative; display: block; aspect-ratio: 3 / 2; }
+    .sida-bild { position: absolute; inset: 0; display: block; }
+    .sida-bild[hidden] { display: none; }
+    .flagga, .minnesbild { display: block; width: 100%; height: 100%; object-fit: contain;
+      user-select: none; -webkit-user-drag: none; }
+    /* skuggan följer flaggans egen form (Schweiz och Vatikanstaten är
+       kvadratiska, Nepal är en vimpel) */
+    .flagga { border-radius: 3px;
+      filter: drop-shadow(0 0 .6px rgba(20, 30, 45, .55)) drop-shadow(0 2px 4px rgba(20, 30, 45, .25));
+      transition: filter .2s; }
+    .kort.laddar .flagga { opacity: .7; }
+    .kort.utan-bild .minnesbild { display: none; }
+    /* ↻ i hörnet: flaggan går att vända (hovring och tangentbordet) */
+    .yta::after { position: absolute; z-index: 1; left: -6px; bottom: -6px; display: grid;
+      place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+      color: #1f2a37; font-size: 13px; font-weight: 900; line-height: 1; pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+    .vand-knapp:focus-visible .yta::after { content: '↻'; }
+    @media (hover: hover) {
+      .vand-knapp:hover { transform: translateY(-3px); }
+      .vand-knapp:hover .flagga { filter: drop-shadow(0 0 .6px rgba(20, 30, 45, .6)) drop-shadow(0 8px 10px rgba(20, 30, 45, .3)); }
+      .vand-knapp:hover .yta::after { content: '↻'; }
+    }
+    .namn { margin: 6px 2px 0; text-align: center; font-size: .9rem; font-weight: 700;
+      line-height: 1.25; color: #26323f; overflow-wrap: anywhere; hyphens: auto; }
+    .namn-gissa { display: none; color: #8a96a3; }
+    .dolj-namn .kort:not(.vand) .namn-text { display: none; }
+    .dolj-namn .kort:not(.vand) .namn-gissa { display: inline; }
+    .minne { margin-top: 5px; font-size: .84rem; line-height: 1.4; color: #33475c; }
+    .minne[hidden] { display: none; }
+    .kort.vand .minne { animation: tona-in .3s ease both; }
+    .minne .not { margin-top: 4px; font-size: .78rem; color: #5a6878; font-style: italic; }
+    @keyframes tona-in { from { opacity: 0; transform: translateY(-4px); } }
+    @media (min-width: 600px) {
+      .kort { padding: 8px; }
+      .namn { font-size: .95rem; margin-top: 7px; }
+      .minne { font-size: .88rem; }
+    }
+    .tomt { padding: 26px 10px; text-align: center; color: #3d4c5c; font-weight: 600; }
+    .tomt[hidden] { display: none; }
+    .tomt button { margin-top: 10px; padding: 7px 16px; border-radius: 999px; border: 0;
+      background: #2f80d1; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    .fel { padding: 26px 10px; text-align: center; color: #b03030; font-weight: 700; }
+
+    /* ── slutet: till spelet ── */
+    .slut { text-align: center; padding: 30px 0 18px; }
+    .slut p { max-width: 560px; margin: 0 auto 16px; color: #9cc0d8; }
+    .cta { display: inline-block; background: linear-gradient(135deg, #f2b705, #ffdc32);
+      color: #14243a; font-weight: 800; font-size: 1.08rem; text-decoration: none;
+      padding: 13px 28px; border-radius: 16px; box-shadow: 0 5px 0 #0007; transition: transform .08s; }
+    .cta:hover { transform: translateY(2px); box-shadow: 0 3px 0 #0007; }
+    .fot { text-align: center; padding: 8px 0 34px; color: #46627e; font-size: .82rem; }
+    .fot a { color: #7ea6c4; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vand-knapp, .kort, .flagga, .tillbaka, .cta { transition: none; }
+      .kort.vand .minne { animation: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="himmel">
+  <div class="sida">
+    <div class="topp">
+      <a class="tillbaka" id="till-spelet" href="/">← Till spelet</a>
+      <span class="varumarke">🌍 Jonas geografi</span>
+    </div>
+    <div class="intro">
+      <h1>Alla flaggor med minnesbilder</h1>
+      <div class="prat">
+        <img src="assets/jonas/kul.webp" alt="Jonas pekar på flaggorna" width="505" height="720">
+        <p class="bubbla">Till varje flagga har jag gjort en <b>minnesbild</b>, där flaggans färger
+          och former blir en liten scen. Frankrikes flagga är till exempel en blå val som visar
+          sina vita tänder och slickar i sig en fransk baguette med sin röda tunga. Har du sett
+          bilden en gång är flaggan mycket lättare att komma ihåg!</p>
+      </div>
+      <p class="hur">Tryck på en flagga så vänds den till minnesbilden, och tryck igen så vänds den
+        tillbaka. Vill du öva? Dölj namnen och gissa först!</p>
+    </div>
+  </div>
+</div>
+
+<div class="verktyg" id="verktyg">
+  <div class="sida">
+    <div class="flikar" id="flikar" role="group" aria-label="Världsdel"></div>
+    <div class="rad2">
+      <label class="sok">
+        <span class="sr">Sök land</span>
+        <input type="search" id="sok" placeholder="Sök land" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </label>
+      <button type="button" class="vaxel" id="dolj-namn" aria-pressed="false" aria-label="Dölj namnen" title="Dölj namnen och gissa först">
+        <span class="ikon" aria-hidden="true">🙈</span><span class="text">Dölj namnen</span></button>
+      <button type="button" class="vaxel" id="alla-bilder" aria-pressed="false" aria-label="Alla bilder: visa alla minnesbilder" title="Vänd alla flaggor till minnesbilderna">
+        <span class="ikon" aria-hidden="true">🖼️</span><span class="text">Alla bilder</span></button>
+    </div>
+  </div>
+</div>
+
+<main class="sida">
+  <p class="status" id="status" role="status" aria-live="polite">Laddar flaggorna …</p>
+  <div class="tavla">
+    <ul class="galleri" id="galleri" aria-label="Flaggorna"></ul>
+    <div class="tomt" id="tomt" hidden></div>
+  </div>
+  <section class="slut">
+    <p>Kan du dem nu? Testa dig i spelet: välj Flaggor i Bildquiz eller Klassiskt Quiz,
+      så får du klicka på rätt flagga.</p>
+    <a class="cta" id="spela" href="/">Testa dig i spelet 🌍</a>
+  </section>
+  <p class="fot">Jonas geografi av <a href="https://www.jonasvonessen.se">Jonas von Essen</a>,
+    tvåfaldig världsmästare i minne · <a href="larare.html">För lärare</a></p>
+</main>
+
+<script>
+(() => {
+  // Samma version som spelet (V i glob-spel.js): bumpas tillsammans
+  const DATA = 'assets/flaggalleri.json?v=116';
+  const BILDER = 'assets/flaggbilder.json?v=116';
+  // URL:en till Jonas minnesbild, som flaggbildSrc i glob-spel.js
+  const bildSrc = fb => fb.bild + (fb.h ? '?h=' + fb.h : '');
+
+  const $ = id => document.getElementById(id);
+  const lista = $('galleri'), flikRad = $('flikar'), status = $('status'), tomt = $('tomt');
+  const sokRuta = $('sok'), doljKnapp = $('dolj-namn'), allaKnapp = $('alla-bilder');
+  const lugn = matchMedia('(prefers-reduced-motion: reduce)');
+  const statistik = (namn, p) => { try { window.kakSpara?.(namn, p); } catch (e) {} };
+
+  let varldsdelar = [];          // [{ slug, namn, antal }]
+  let kort = [];                 // ett per land, se byggKort
+  let flik = 'alla';             // 'alla' eller en världsdels slug
+  let allaBilder = false;        // Alla bilder: alla kort på minnesbildssidan
+
+  // ── sökningen: gemener, utan accenter, & = och, bindestreck = mellanslag ──
+  const normal = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' och ').replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // ── bygget ──
+  function byggKort(l, fb) {
+    const li = document.createElement('li');
+    li.className = 'kort';
+    li.dataset.land = l.land;
+    const knapp = document.createElement('button');
+    knapp.type = 'button';
+    knapp.className = 'vand-knapp';
+    knapp.setAttribute('aria-pressed', 'false');
+    const yta = document.createElement('span');
+    yta.className = 'yta';
+    const fram = document.createElement('span');
+    fram.className = 'sida-bild fram';
+    const flagga = new Image(300, 200);
+    flagga.className = 'flagga';
+    flagga.alt = '';
+    flagga.loading = 'lazy';
+    flagga.decoding = 'async';
+    flagga.draggable = false;
+    flagga.src = l.flagga;
+    fram.appendChild(flagga);
+    const bak = document.createElement('span');
+    bak.className = 'sida-bild bak';
+    bak.hidden = true;
+    const minnesbild = new Image(800, 450);
+    minnesbild.className = 'minnesbild';
+    minnesbild.alt = '';
+    minnesbild.decoding = 'async';
+    minnesbild.draggable = false;
+    // en bild som inte går att hämta (offline) göms; texten står kvar
+    minnesbild.addEventListener('error', () => li.classList.add('utan-bild'));
+    bak.appendChild(minnesbild);
+    yta.append(fram, bak);
+    knapp.appendChild(yta);
+    const namn = document.createElement('p');
+    namn.className = 'namn';
+    namn.innerHTML = '<span class="namn-text"></span><span class="namn-gissa" aria-hidden="true">?</span>';
+    namn.firstChild.textContent = l.land;
+    const minne = document.createElement('div');
+    minne.className = 'minne';
+    minne.hidden = true;
+    if (fb && fb.text) {
+      const p = document.createElement('p');
+      p.className = 'minnestext';
+      p.textContent = fb.text;
+      minne.appendChild(p);
+    }
+    if (fb && fb.not) {
+      const p = document.createElement('p');
+      p.className = 'not';
+      p.textContent = fb.not;
+      minne.appendChild(p);
+    }
+    // ett land som inte har någon minnesbild än: vänds ändå (namnet i
+    // gissningsläget), och baksidan är flaggan
+    if (!fb) {
+      li.classList.add('utan-bild');
+      const kopia = flagga.cloneNode();
+      kopia.loading = 'eager';
+      bak.replaceChildren(kopia);
+      const p = document.createElement('p');
+      p.className = 'not';
+      p.textContent = 'Den här flaggan har ingen minnesbild än.';
+      minne.appendChild(p);
+    }
+    li.append(knapp, namn, minne);
+    const k = { ...l, fb, li, knapp, yta, fram, bak, minnesbild, minne,
+      sok: normal(l.land), visar: false, vill: false, anim: false };
+    knapp.addEventListener('click', () => vand(k, !k.vill));
+    return k;
+  }
+
+  // skärmläsaren: knappen säger vad den visar, aria-pressed om den är vänd.
+  // I gissningsläget säger den inte landet förrän kortet är vänt.
+  function etikett(k) {
+    const dolj = document.body.classList.contains('dolj-namn');
+    k.knapp.setAttribute('aria-label', dolj && !k.visar
+      ? 'Vilket land? Visa landet och minnesbilden'
+      : `Minnesbilden för ${k.land}`);
+    k.knapp.title = dolj && !k.visar ? 'Vänd: vilket land är det?' : k.land + ' – klicka för att vända';
+  }
+
+  // ── vändningen ──
+  // Minnesbilden hämtas först när kortet vänds (eller Alla bilder), och
+  // kortet vänds när den är avkodad: aldrig till en tom baksida. Vändningen
+  // är två halvor (kanten mot dig i mitten, då byts sidan), så inget kort
+  // behöver ligga i 3D hela tiden. k.vill är sidan som senast begärdes: ett
+  // klick under vändningen vänder tillbaka därifrån.
+  function laddaBild(k, lat) {
+    if (!k.fb) return;
+    const img = k.minnesbild;
+    if (!img.getAttribute('src')) {
+      img.loading = lat ? 'lazy' : 'eager';
+      img.src = bildSrc(k.fb);
+    } else if (!lat && img.loading === 'lazy' && !img.complete) {
+      img.loading = 'eager';
+    }
+  }
+  function bildKlar(k) {
+    if (!k.fb || k.li.classList.contains('utan-bild')) return Promise.resolve();
+    const img = k.minnesbild;
+    if (img.complete && img.naturalWidth) return Promise.resolve();
+    return Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  }
+  function visaSida(k, bak) {
+    k.visar = bak;
+    k.fram.hidden = bak;
+    k.bak.hidden = !bak;
+    k.minne.hidden = !bak;
+    k.li.classList.toggle('vand', bak);
+    etikett(k);
+  }
+  const SNURR = 'perspective(900px) rotateY(';
+  async function vand(k, bak, animera = true) {
+    k.vill = bak;
+    k.knapp.setAttribute('aria-pressed', bak ? 'true' : 'false');
+    if (bak) laddaBild(k, !animera);
+    if (!animera || lugn.matches || !k.yta.animate) {
+      if (!bak || !animera) return visaSida(k, bak);
+    }
+    if (k.anim) return;
+    k.anim = true;
+    try {
+      if (bak) {
+        k.li.classList.add('laddar');
+        await bildKlar(k);
+        k.li.classList.remove('laddar');
+      }
+      if (k.vill === k.visar) return;
+      if (lugn.matches || !k.yta.animate) return visaSida(k, k.vill);
+      await k.yta.animate([{ transform: SNURR + '0deg)' }, { transform: SNURR + '90deg)' }],
+        { duration: 150, easing: 'ease-in' }).finished;
+      visaSida(k, k.vill);
+      await k.yta.animate([{ transform: SNURR + '-90deg)' }, { transform: SNURR + '0deg)' }],
+        { duration: 210, easing: 'ease-out' }).finished;
+    } catch (e) {
+      visaSida(k, k.vill);
+    } finally {
+      k.anim = false;
+      k.li.classList.remove('laddar');
+      if (k.vill !== k.visar) vand(k, k.vill);
+    }
+  }
+  // Alla bilder: korten som syns på skärmen vänds ett och ett, resten
+  // direkt (deras minnesbilder hämtas när man skrollar fram till dem)
+  function vandAlla(bak) {
+    const h = innerHeight;
+    let n = 0;
+    for (const k of kort) {
+      if (k.vill === bak && k.visar === bak) continue;
+      const r = k.li.hidden ? null : k.li.getBoundingClientRect();
+      if (r && r.bottom > 0 && r.top < h && !lugn.matches) setTimeout(() => vand(k, bak), Math.min(n++, 24) * 25);
+      else vand(k, bak, false);
+    }
+  }
+
+  // ── världsdelarna, sökningen och namnen ──
+  function filtrera() {
+    const q = normal(sokRuta.value);
+    let n = 0;
+    for (const k of kort) {
+      const syns = (flik === 'alla' || k.varldsdelar.includes(flik)) && (!q || k.sok.includes(q));
+      k.li.hidden = !syns;
+      if (syns) n++;
+    }
+    const vd = varldsdelar.find(v => v.slug === flik);
+    const var_ = vd ? 'i ' + vd.namn : 'från hela världen';
+    status.textContent = q
+      ? `${n} ${n === 1 ? 'flagga' : 'flaggor'} ${var_} som passar ”${sokRuta.value.trim()}”`
+      : `${n} flaggor ${var_}`;
+    tomt.hidden = n > 0;
+    if (!n) {
+      const iAlla = flik !== 'alla' && q && kort.some(k => k.sok.includes(q));
+      tomt.innerHTML = '<p></p>';
+      tomt.firstChild.textContent = vd ? `Inget land ${var_} passar sökningen.` : 'Inget land passar sökningen.';
+      if (iAlla) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Sök i hela världen';
+        b.addEventListener('click', () => valjFlik('alla'));
+        tomt.appendChild(b);
+      }
+    }
+  }
+  function valjFlik(slug, avAnvandaren = true) {
+    if (slug !== 'alla' && !varldsdelar.some(v => v.slug === slug)) slug = 'alla';
+    flik = slug;
+    for (const b of flikRad.children) b.setAttribute('aria-pressed', b.dataset.flik === slug ? 'true' : 'false');
+    const vald = flikRad.querySelector('[aria-pressed="true"]');
+    if (vald && flikRad.scrollWidth > flikRad.clientWidth) {
+      flikRad.scrollTo({ left: vald.offsetLeft - (flikRad.clientWidth - vald.offsetWidth) / 2, behavior: avAnvandaren ? 'smooth' : 'auto' });
+    }
+    // adressen visar världsdelen (en länk från spelet hit öppnar den)
+    const adress = location.pathname + location.search + (slug === 'alla' ? '' : '#' + slug);
+    if (adress !== location.pathname + location.search + location.hash) history.replaceState(null, '', adress);
+    // knappen till spelet går till världsdelen
+    const spela = $('spela');
+    const vd = varldsdelar.find(v => v.slug === slug);
+    spela.href = vd ? '/?region=' + slug : '/';
+    spela.textContent = vd ? `Testa dig på ${vd.namn}s flaggor 🌍` : 'Testa dig i spelet 🌍';
+    filtrera();
+    if (avAnvandaren) {
+      statistik('flaggalleri_flik', { flik: slug });
+      // stod man längre ner börjar den nya världsdelen överst
+      const topp = lista.getBoundingClientRect().top + scrollY - $('verktyg').offsetHeight - 50;
+      if (scrollY > topp) scrollTo({ top: Math.max(0, topp), behavior: 'auto' });
+    }
+  }
+  function mojligFlik() {
+    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    return varldsdelar.some(v => v.slug === h) ? h : 'alla';
+  }
+  function kantFlikar() {
+    flikRad.classList.toggle('mer-hoger', flikRad.scrollLeft + flikRad.clientWidth < flikRad.scrollWidth - 4);
+  }
+
+  doljKnapp.addEventListener('click', () => {
+    const pa = !document.body.classList.contains('dolj-namn');
+    document.body.classList.toggle('dolj-namn', pa);
+    doljKnapp.setAttribute('aria-pressed', String(pa));
+    // gissa: alla kort börjar på flaggan
+    if (pa && allaBilder) satAllaBilder(false);
+    else if (pa) for (const k of kort) if (k.vill) vand(k, false, !k.li.hidden);
+    for (const k of kort) etikett(k);
+    statistik('flaggalleri_dolj_namn', { pa });
+  });
+  function satAllaBilder(pa) {
+    allaBilder = pa;
+    allaKnapp.setAttribute('aria-pressed', String(pa));
+    vandAlla(pa);
+  }
+  allaKnapp.addEventListener('click', () => {
+    satAllaBilder(!allaBilder);
+    statistik('flaggalleri_alla_bilder', { pa: allaBilder });
+  });
+  sokRuta.addEventListener('input', filtrera);
+  sokRuta.addEventListener('keydown', e => { if (e.key === 'Enter') sokRuta.blur(); });
+  flikRad.addEventListener('scroll', kantFlikar, { passive: true });
+  addEventListener('resize', kantFlikar);
+  addEventListener('hashchange', () => valjFlik(mojligFlik(), false));
+
+  // Tillbaka till spelet: kom man från spelet går länken till samma världsdel
+  try {
+    const fran = document.referrer ? new URL(document.referrer) : null;
+    if (fran && fran.origin === location.origin && (fran.pathname === '/' || /\/glob\.html$/.test(fran.pathname))) {
+      const r = fran.searchParams.get('region');
+      $('till-spelet').href = '/' + (r && /^[a-z]+$/.test(r) ? '?region=' + r : '');
+    }
+  } catch (e) {}
+
+  // ── data ──
+  const hamta = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+  Promise.all([hamta(DATA), hamta(BILDER)]).then(([data, bilder]) => {
+    varldsdelar = data.varldsdelar;
+    const fbs = new Map(bilder.bilder.map(b => [b.land, b]));
+    kort = data.lander.map(l => byggKort(l, fbs.get(l.land) || null));
+    const alla = document.createElement('button');
+    alla.type = 'button';
+    alla.className = 'flik';
+    alla.dataset.flik = 'alla';
+    alla.innerHTML = 'Alla<span class="antal"></span>';
+    alla.lastChild.textContent = kort.length;
+    flikRad.appendChild(alla);
+    for (const v of varldsdelar) {
+      const b = alla.cloneNode(true);
+      b.dataset.flik = v.slug;
+      b.firstChild.textContent = v.namn;
+      b.lastChild.textContent = v.antal;
+      flikRad.appendChild(b);
+    }
+    for (const b of flikRad.children) b.addEventListener('click', () => valjFlik(b.dataset.flik));
+    const frag = document.createDocumentFragment();
+    for (const k of kort) { etikett(k); frag.appendChild(k.li); }
+    lista.appendChild(frag);
+    valjFlik(mojligFlik(), false);
+    kantFlikar();
+    document.body.dataset.klar = '1';
+  }).catch(e => {
+    console.error(e);
+    status.textContent = '';
+    const p = document.createElement('p');
+    p.className = 'fel';
+    p.textContent = 'Flaggorna gick inte att ladda. Prova att ladda om sidan!';
+    lista.replaceWith(p);
+  });
+
+  // spelbar och läsbar utan nät (service workern cachar sidan och det som visats)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+<script src="kakor.js?v=116"></script>
+</body>
+</html>

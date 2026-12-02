@@ -5,6 +5,11 @@
 // assets/art-regions.json. I regionläge är resten av världen grön;
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
+//
+// Det som är färdigt men inte släppt på svenska sajten än (Huvudstäder,
+// USA:s delstater, Flaggblixt) slås på på ETT ställe: SLAPPT överst i
+// sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
+// ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
 
 const GRON = '#2e9e44';        // resten av världen i regionläge
@@ -17,6 +22,11 @@ const ROD = '#e05252';         // felklick
 // i kvittofärgen — bilden är redan avklarad och färgen är facit.
 // index = antal försök (1 = rätt direkt), 4 täcker även fler försök
 const SVAR_FARG = [null, '#1f7a3c', '#ffdc32', '#ff8c2e', '#e05252'];
+// 1 när landets bild är dold (täckt, grönt eller kvittofärgat), annars 0:
+// havsfärgen över konst ute i havet (havs-badges, dekordelar) följer den
+const DOLD_KONST = ['case', ['any', ['boolean', ['feature-state', 'gron'], false],
+                                    ['boolean', ['feature-state', 'tackt'], false],
+                                    ['>=', ['coalesce', ['feature-state', 'svar'], 0], 1]], 1, 0];
 
 const WORLD_SLUGS = ['europa', 'afrika', 'asien', 'nordamerika', 'sydamerika', 'oceanien', 'vastindien'];
 const KAMERA = {
@@ -25,6 +35,7 @@ const KAMERA = {
   afrika: { center: [17, 1], zoom: 2.1 },
   asien: { center: [88, 40], zoom: 1.9 },
   nordamerika: { center: [-95, 45], zoom: 1.9 },
+  usa: { center: [-98, 40], zoom: 2.5 },
   sydamerika: { center: [-60, -22], zoom: 2.2 },
   oceanien: { center: [150, -22], zoom: 2.2 },
   vastindien: { center: [-71, 18], zoom: 3.4 },
@@ -63,9 +74,78 @@ let IMAGE_ASSOCIATIONS = {};
 let HS_KEY = '';
 let HS_BAS = '';               // grundnyckel; bildquizet får egen rekordlista
 let bildlage = false;          // bildquiz: konsten synlig, hittade länder blir gröna
+// Länder/Huvudstäder/Flaggor-växeln i quizen (bara svenska sajten).
+// villFraga är spelarens val ('land' | 'huvudstad' | 'flagga') och sparas;
+// huvudstadslage och flagglage är vad rundan som pågår frågar efter (högst
+// ett av dem). De sätts i startSeterra, så en runda byter aldrig läge
+// halvvägs, och bara där varje land har en huvudstad / en riktig flagga
+// (inte usa). Ett sparat 'huvudstad' från förr blir Länder så länge
+// huvudstäderna inte är släppta (sprak.js SLAPPT); valet i localStorage
+// står kvar.
+let villFraga = (() => {
+  try {
+    const v = localStorage.getItem('quiz-fraga');
+    return v === 'flagga' || (v === 'huvudstad' && SPRAK.slappt('huvudstader')) ? v : 'land';
+  } catch (e) { return 'land'; }
+})();
+let huvudstadslage = false;
+// Flaggor (som på Seterra): kartytan blir en tavla med rundans riktiga
+// flaggor, panelen säger landets NAMN och man klickar på rätt flagga (även
+// i Bildquiz). Ledtråden är Jonas minnesbild för flaggan (assets/flaggbilder).
+// Tavlan finns i flaggtavla.js. utforskaFlaggor: Utforska med Flaggor
+// (Utforskas egen växel, villUtforska nedan) — samma tavla i
+// bokstavsordning, ett klick öppnar landets kort.
+let flagglage = false;
+let utforskaFlaggor = false;
+// tavlan täcker kartan: setLand sparar bara tillståndet (inga omritningar
+// under tavlan) och flaggtavla.js lägger på allt när kartan syns igen
+let kartaTackt = false;
+// Bildquiz + Huvudstäder spelas som på Seterra: vita cirklar där rundans
+// huvudstäder ligger, och man klickar på STADEN (Klassiskt Quiz frågar
+// fortfarande efter landet). Landbilderna är avslagna från start men går
+// att slå på (stadBilder); en runda där de varit på räknas inte till
+// topplistan. stadRunda: rundans städer (i Öva på felaktiga bara de missade).
+let stadslage = false;
+let stadBilder = false;
+let rundanMedBilder = false;
+let stadRunda = new Set();     // gid
+// Utforskas växel (svenska sajten): vad man upptäcker. Eget sparat val
+// ('utforska-fraga'), skilt från quizens växel (villFraga):
+//   'land'       länderna på globen
+//   'huvudstad'  städerna i GeoGuessr-stil: en vit cirkel per huvudstad; ett
+//                klick upptäcker staden (en vit namnruta bredvid cirkeln,
+//                lagret stad-etikett) och visar kortet (utforskStadLage).
+//                Landbilderna följer en egen knapp (utforskBilder nedan)
+//   'flagga'     flaggtavlan i bokstavsordning (utforskaFlaggor, flaggtavla.js)
+// Går valet inte här (usa, en region utan huvudstäder eller flaggor) visar
+// Utforska länderna, och valet ligger kvar till nästa region (utforskVal).
+// Ett sparat 'huvudstad' blir Länder innan huvudstäderna är släppta (som
+// villFraga).
+let villUtforska = (() => {
+  try {
+    const v = localStorage.getItem('utforska-fraga');
+    return v === 'flagga' || (v === 'huvudstad' && SPRAK.slappt('huvudstader')) ? v : 'land';
+  } catch (e) { return 'land'; }
+})();
+// Landbilderna i Utforska + Huvudstäder: avslagna från start (länderna står
+// täckta) och påslagna med en egen knapp — då syns ALLA länders bilder.
+// Bilderna följer knappen, inte upptäckterna (sattUtforskBilder).
+let utforskBilder = false;
 let aktivSlug = '';            // aktuell region (slug eller 'world')
 let aktivRegionNamn = '';
-function uppdateraHsKey() { HS_KEY = (bildlage ? 'bild-' : '') + HS_BAS; }
+// SPRAK.hsPrefix: den engelska sidan har egna topplistor ('en-', och
+// 'test-en-' på förhandsvisningar); tomt på svenska. Huvudstadsrundorna
+// får egna listor med prefixet 'huvudstad-' ('huvudstad-stad-' när man
+// klickar på städerna): tidsgolven (rimligMinTid och database.rules.json)
+// är förankrade i slutet av nyckeln och gäller lika. stadslage följer
+// alltid med här, så att läget och listan aldrig kan glida isär.
+// Flaggrundorna har prefixet 'flagga-' (och 'flagga-bild-' i Bildquiz).
+function uppdateraHsKey() {
+  stadslage = huvudstadslage && bildlage && COUNTRIES.every(c => stadPunkt.has(c.gid));
+  HS_KEY = SPRAK.hsPrefix
+    + (flagglage ? 'flagga-' : huvudstadslage ? (stadslage ? 'huvudstad-stad-' : 'huvudstad-') : '')
+    + (bildlage && !stadslage ? 'bild-' : '') + HS_BAS;
+}
 let ASSET_BASE = '';
 let currentMode = 'explore';
 let isWorldTest = false;
@@ -89,7 +169,7 @@ let seterraLocked = false, seterraTargetMisses = 0, seterraElapsed = 0;
 let seterraTidExakt = 0;       // rundans tid med tiondels sekund — topplistorna
 let seterraMissedCountries = new Set();
 let seterraIsRetry = false;
-let currentHintText = '';
+let currentHintHtml = '';
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -103,6 +183,8 @@ function escHtml(s) {
   d.textContent = s;
   return d.innerHTML;
 }
+// minnesreglerna i huvudstader.json markerar kursiv *så här*
+const minnesHtml = s => escHtml(s || '').replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
 // ══════════════════════════════════════════════════
 // Landtillstånd: gid → {gron, tackt, hover, fel, tips}
@@ -113,14 +195,20 @@ function setLand(gid, patch) {
   const t = tillstand.get(gid) || {};
   Object.assign(t, patch);
   tillstand.set(gid, t);
+  if (kartaTackt) return;
   if (map) {
     try {
-      map.setFeatureState({ source: 'regioner', id: gid }, t);
-      map.setFeatureState({ source: 'markorer', id: gid }, t);
-      map.setFeatureState({ source: 'borders', id: gid }, t);
+      // delstaterna (gid ≥ USA_GID) bor i sin egen källfamilj
+      const pre = gid >= USA_GID ? 'usa-' : '';
+      map.setFeatureState({ source: pre + 'regioner', id: gid }, t);
+      map.setFeatureState({ source: pre + 'markorer', id: gid }, t);
+      map.setFeatureState({ source: pre + 'borders', id: gid }, t);
     } catch (e) { /* källan inte laddad än — tillståndet ligger i tillstand-mappen */ }
+    if (gid >= USA_GID && usaUtstickare.length) visaUtstickare(gid);
+    if (gid >= USA_GID && usaInreKant.size) visaInreKant(gid);
   }
   flatDirty();
+  huvudstadDirty();
   origApplyState(gid, t);
 }
 function landState(gid) { return tillstand.get(gid) || {}; }
@@ -163,6 +251,151 @@ function blinkHint(gid) {
     if (++n >= 6) { clearInterval(iv); setLand(gid, { tips: false }); }
   }, 260);
 }
+// ── Städernas cirklar (Bildquiz + Huvudstäder) ──
+// Tillståndet {svar, fel, tips, hover} ligger som feature-state på källan
+// 'huvudstader' (feature-id = landets gid). Det nollas när en runda börjar.
+function setStad(gid, patch) {
+  if (!map) return;
+  try { map.setFeatureState({ source: 'huvudstader', id: gid }, patch); } catch (e) { /* stilen laddar */ }
+}
+function nollaStader() {
+  if (!map) return;
+  try { map.removeFeatureState({ source: 'huvudstader' }); } catch (e) { /* stilen laddar */ }
+}
+function flashStad(gid) {
+  setStad(gid, { fel: true, hover: false });
+  setTimeout(() => setStad(gid, { fel: false }), 1200);
+}
+function blinkStad(gid) {
+  let n = 0;
+  const iv = setInterval(() => {
+    setStad(gid, { tips: n % 2 === 0 && !revealed.has(gid) });
+    if (++n >= 6) { clearInterval(iv); setStad(gid, { tips: false }); }
+  }, 260);
+}
+// cirkelns radie i skärmpixlar per zoom (lagret och träffytan delar dem).
+// Pekskärmar får lite större cirklar: de ska gå att träffa med fingret.
+const STAD_SKALA = matchMedia('(pointer: coarse)').matches ? 1.25 : 1;
+const STAD_STOPP = [[1.4, 4.5], [3, 5.5], [6, 7], [9.5, 9]];
+function stadRadiePx(z) {
+  const s = STAD_STOPP;
+  if (z <= s[0][0]) return s[0][1] * STAD_SKALA;
+  for (let i = 1; i < s.length; i++) {
+    if (z <= s[i][0]) {
+      const t = (z - s[i - 1][0]) / (s[i][0] - s[i - 1][0]);
+      return (s[i - 1][1] + t * (s[i][1] - s[i - 1][1])) * STAD_SKALA;
+    }
+  }
+  return s[s.length - 1][1] * STAD_SKALA;
+}
+// cirklarna syns och tar emot klick bara i en quizrunda i stadsläget
+function stadKlickLage() {
+  return stadslage && currentMode !== 'explore' && !document.body.classList.contains('startlage');
+}
+// Utforska: städerna går att upptäcka där varje land i regionen har en
+// huvudstad med plats på kartan (svenska sajten, inte usa)
+function utforskStaderKan() {
+  // aktivSlug är null från startsidan tills nästa region har laddat färdigt:
+  // då är COUNTRIES fortfarande den förra regionens, och dess städer ska
+  // inte ritas på jordgloben bakom 'Hela världen'-rutan
+  return !!aktivSlug && HUVUDSTAD.size > 0 && COUNTRIES.length > 0
+    && COUNTRIES.every(c => huvudstadFor(c) && stadPunkt.has(c.gid));
+}
+function utforskStadLage() {
+  return currentMode === 'explore' && villUtforska === 'huvudstad'
+    && !document.body.classList.contains('startlage') && utforskStaderKan();
+}
+// det Utforska visar här: valet om det går, annars länderna
+function utforskVal() {
+  if (villUtforska === 'huvudstad' && utforskStaderKan()) return 'huvudstad';
+  if (villUtforska === 'flagga' && flaggaKanSpelas()) return 'flagga';
+  return 'land';
+}
+// Utforska + Huvudstäder: landbilderna följer knappen — alla eller inga.
+// Anropas efter allt som täcker länderna (resetOverlays, en ny region).
+// Länder och Flaggor rörs aldrig: där följer bilderna upptäckterna.
+function sattUtforskBilder() {
+  if (!utforskStadLage()) return;
+  for (const c of COUNTRIES) setLand(c.gid, { tackt: !utforskBilder, hover: false });
+}
+// skärmavstånd från pt till stadens cirkel, eller Infinity på globens baksida
+function stadAvstand(gid, pt) {
+  const p = stadPunkt.get(gid);
+  if (!p) return Infinity;
+  const ll = new maplibregl.LngLat(p.lng, p.lat);
+  if (map.transform.isLocationOccluded && map.transform.isLocationOccluded(ll)) return Infinity;
+  const s = map.project(ll);
+  return Math.hypot(s.x - pt.x, s.y - pt.y);
+}
+// Utforska: närmaste stad inom tryckytan, upptäckt eller inte (ett klick på
+// en upptäckt stad döljer den igen, som med länderna). Upptäckta och
+// oupptäckta städer är likadana vita cirklar, så den närmaste gäller. Bara
+// när två cirklar ligger så tätt att de inte går att skilja åt (städerna
+// själva högst STAD_SAMMA_PX isär på skärmen: Rom och Vatikanstaten,
+// Kinshasa och Brazzaville) vinner den som inte är upptäckt än — annars
+// gick den aldrig att hitta utan att zooma in. Det avgörs på städernas
+// eget avstånd, inte klickets: ligger de längre isär (Beirut och Damaskus,
+// 5 px) döljer ett klick inuti den upptäckta cirkeln den, även en bit
+// från mitten, och upptäcker inte grannen.
+function stadVidUtforska(pt) {
+  const nara = stadRadiePx(map.getZoom()) + 2 + TRYCKMARGINAL;
+  let oppen = null, oppenD = Infinity, klar = null, klarD = Infinity;
+  for (const c of COUNTRIES) {
+    const d = stadAvstand(c.gid, pt);
+    if (d > nara) continue;
+    if (revealed.has(c.gid)) { if (d < klarD) { klarD = d; klar = c.gid; } }
+    else if (d < oppenD) { oppenD = d; oppen = c.gid; }
+  }
+  if (oppen === null) return klar;
+  if (klar === null) return oppen;
+  const a = stadPunkt.get(oppen), b = stadPunkt.get(klar);
+  const pa = map.project([a.lng, a.lat]), pb = map.project([b.lng, b.lat]);
+  if (Math.hypot(pa.x - pb.x, pa.y - pb.y) <= STAD_SAMMA_PX) return oppen;
+  return oppenD <= klarD ? oppen : klar;
+}
+// Två städer som ligger "ovanpå varandra" utzoomat (Rom och Vatikanstaten
+// 2 km isär, Kinshasa och Brazzaville 9 km) går inte att skilja åt förrän
+// man zoomar in. Ligger frågans stad högst så här många pixlar längre bort
+// än den närmaste räknas klicket som frågans — man pekade ju rätt.
+const STAD_SAMMA_PX = 3;
+// Närmaste obesvarade stad inom tryckytan, eller null. En egen träffräkning
+// i stället för queryRenderedFeatures: maplibre hittar annars cirklar på
+// globens BAKSIDA (skymning kollas inte för cirklar), och en stad som
+// ligger ovanpå en annan ska avgöras till frågans förmån (se ovan).
+// En besvarad (färgad) cirkel är också något man pekar PÅ: ligger klicket
+// inuti en sådan, och inte inuti någon obesvarad (de ritas ovanpå), så
+// gäller det den — och räknas inte som ett klick på grannstaden intill.
+function stadVid(pt) {
+  const ritad = stadRadiePx(map.getZoom()) + 2;   // cirkeln med kantlinje
+  const nara = ritad + TRYCKMARGINAL;
+  const malGid = seterraTarget ? seterraTarget.gid : null;
+  let bast = null, bastD = Infinity, malD = Infinity, iKlar = false, iOppen = false;
+  for (const gid of stadRunda) {
+    const d = stadAvstand(gid, pt);
+    if (d === Infinity) continue;
+    if (revealed.has(gid)) { if (d <= ritad) iKlar = true; continue; }
+    if (d <= ritad) iOppen = true;
+    if (d > nara) continue;
+    if (d < bastD) { bastD = d; bast = gid; }
+    if (gid === malGid) malD = d;
+  }
+  if (iKlar && !iOppen) return null;
+  if (bast !== null && malD - bastD <= STAD_SAMMA_PX) return malGid;
+  return bast;
+}
+// dubbelklick på en stad man just hittat: andra klicket ska inte bli ett
+// svar på nästa fråga (Rom och Vatikanstaten ligger ovanpå varandra)
+let stadSparr = 0;
+// ✨-knappens blinkning (se längre ner). Stoppas när man byter läge eller
+// Länder/Huvudstäder mitt i en blinkning: annars kan länder fastna gula.
+let blinkKvarTimer = null, blinkKvarGids = [];
+function stoppaBlinkKvar() {
+  if (blinkKvarTimer === null) return;
+  clearInterval(blinkKvarTimer);
+  blinkKvarTimer = null;
+  for (const gid of blinkKvarGids) { setLand(gid, { tips: false }); setStad(gid, { tips: false }); }
+  blinkKvarGids = [];
+}
 function resetOverlays() {
   for (const c of COUNTRIES) coverCountry(c.gid);
   revealed.clear();
@@ -176,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '76';
+const V = '116';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -195,6 +428,31 @@ async function fetchJson(path) {
 // pupiller). Både URL:en OCH service workerns cachenamn måste bytas —
 // annars serverar den gamla rutor för evigt.
 const TILE_URL = dataUrl('tiles/world.pmtiles?v=3');
+// USA:s delstater: eget litet arkiv (≈5 MB) som bara strömmas när man går
+// in i delstatsregionen — världskartan och världstestet påverkas inte alls
+// Den engelska sidan har 12 omritade delstater och därmed eget arkiv och
+// egna klickytor/gränser/utstickare (usa-en-*, make-tiles --lang en), med
+// samma geometri och gid:ar som de svenska. Bumpa usa-en-versionen när
+// usa-en.pmtiles bakas om (tiles/** cachas i ett år).
+const USA_FILER = {
+  sv: { data: 'usa', tiles: 'tiles/usa.pmtiles?v=10' },
+  en: { data: 'usa-en', tiles: 'tiles/usa-en.pmtiles?v=2' },
+}[SPRAK.lang];
+const USA_TILE_URL = dataUrl(USA_FILER.tiles);
+const USA_GID = 1000;   // delstaternas id-bas (världens länder ligger under)
+// världens USA-yta läcker in i Mexiko där Mexikos konst inte når ut —
+// i delstatsregionen målas de remsorna gröna (postprocess-usa-data.py)
+const USA_REMSA_GID = 1999;
+// havsmasken runt USA: döljer delstatskonst som hamnat utanför kusten
+const USA_MASK_GID = 1998;
+let usaLaddad = null;   // promise: klickytor/markörer/gränser + kartlager
+// delstatskonst som medvetet sticker ut över grannlandet (Pennsylvanias
+// penna in i Ontario): egen bild ovanpå grannens gröna, synlig bara när
+// delstaten är avslöjad. [{ gid, lager }]
+let usaUtstickare = [];
+// kantbandens andra halva mot en grannstat (kant: 2): gid → de bitar där
+// delstaten är den ena eller andra parten, {id, gid, granne}
+let usaInreKant = new Map();
 let pmArchive = null;   // hela arkivet i minnet (fylls i bakgrunden)
 let pmStream = null;    // strömmande instans tills nedladdningen är klar
 let protocol = null;    // maplibre-pmtiles-protokollet (sätts i initMap)
@@ -212,7 +470,8 @@ function pmSource() {
 // har arkivet gratis i service workerns cache och förladdar direkt.
 let forladdningStartad = false;
 function startaForladdning() {
-  if (forladdningStartad) return;
+  // en sida som bara har en region (engelska USA) strömmar världens rutor
+  if (forladdningStartad || SPRAK.startRegion) return;
   forladdningStartad = true;
   const ansl = navigator.connection || {};
   const sparsam = !!ansl.saveData || /(^|-)2g$/.test(ansl.effectiveType || '');
@@ -316,6 +575,393 @@ async function loadMarkers() {
                    badge: f.properties.badge ? 1 : 0, tackradie: f.properties.tackradie,
                    spridd: f.properties.spridd ? 1 : 0, _vis: null }));
   } catch (e) { console.warn('kunde inte läsa art-markers.json', e); }
+}
+
+// ── Huvudstäderna (bara svenska sajten) ──
+// assets/huvudstader.json: svenskt landnamn → huvudstad, plats och Jonas
+// minnesregel ur kursen "Skaffa ett superminne!". Visas på landets kort och
+// som en prick med namn när landet är avtäckt i utforska-läget. Saknas
+// filen syns bara ingen huvudstad — spelet fungerar som förut. Samma sak
+// innan huvudstäderna är släppta (sprak.js SLAPPT): filen hämtas inte, och
+// allt som bygger på HUVUDSTAD (växlarnas knapp, kortets huvudstadsruta,
+// städernas prickar, ▶-filmen, rundturens steg) håller sig borta.
+const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
+const huvudstadGj = { type: 'FeatureCollection', features: [] };
+let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
+const stadPunkt = new Map();    // gid → {lng, lat}: stadsklickens träffräkning
+async function loadHuvudstader() {
+  if (SPRAK.lang !== 'sv' || !SPRAK.slappt('huvudstader')) return;
+  try {
+    const d = await fetchJson('assets/huvudstader.json?v=' + V);
+    // landets gid ur markörerna (samma namn som regionernas namn)
+    const gidAv = new Map(markersGj.features.filter(f => f.geometry.type === 'Point')
+      .map(f => [f.properties.namn, f.id]));
+    for (const h of d.huvudstader) {
+      HUVUDSTAD.set(h.land, h);
+      const gid = gidAv.get(h.land);
+      if (gid === undefined) continue;
+      // kartan är tecknad: där den riktiga punkten hamnar på fel bild
+      // (Valletta på Siciliens, kuststäder ute i havet) har filen en
+      // plats PÅ landets bild (tools/huvudstad-platser.mjs)
+      const [lng, lat] = h.karta || [h.lon, h.lat];
+      huvudstadGj.features.push({ type: 'Feature', id: gid, properties: { gid, namn: h.huvudstad },
+        geometry: { type: 'Point', coordinates: [lng, lat] } });
+      huvudstadPts.push({ gid, lng, lat, namn: h.huvudstad });
+      stadPunkt.set(gid, { lng, lat });
+    }
+  } catch (e) { console.warn('kunde inte läsa huvudstader.json', e); }
+}
+// Innan huvudstäderna är släppta finns deras knappar och rutor inte ens i
+// sidan: växlarna blir Länder | Flaggor (allt nedan tål att de saknas)
+if (!SPRAK.slappt('huvudstader')) {
+  for (const sel of ['#fraga-val [data-fraga="huvudstad"]', '#utforska-val [data-utforska="huvudstad"]',
+    '#utforsk-bild-rad', '#stad-bilder-btn', '#info-hs']) document.querySelector(sel)?.remove();
+}
+function huvudstadFor(c) {
+  if (!c || c.gid >= USA_GID) return null;
+  return HUVUDSTAD.get(c.namnSv || c.flaggNamn) || null;
+}
+// Huvudstadsläget går bara att spela där VARJE land i rundan har en
+// huvudstad (annars skulle frågan visa landets namn), aldrig i en
+// kompisutmaning (länken bär inget läge) och bara på svenska sajten
+// (HUVUDSTAD är tom på engelska). Texterna är vanlig svenska, inte
+// SPRAK.t: de syns aldrig på engelska.
+function huvudstadKanSpelas() {
+  return HUVUDSTAD.size > 0 && !aktivUtmaning && COUNTRIES.length > 0
+    && COUNTRIES.every(c => huvudstadFor(c));
+}
+// Flaggläget: samma villkor, och varje land i rundan måste ha en riktig
+// flagga (assets/flaggor, en svg per kod i FLAGG_ISO). Delstaterna har inga.
+function flaggaKanSpelas() {
+  // aktivSlug: på väg ut till startsidan (eller världsvalet) ligger förra
+  // regionens länder kvar i COUNTRIES — ingen tavla och ingen växel då
+  return SPRAK.lang === 'sv' && !aktivUtmaning && !!aktivSlug && COUNTRIES.length > 0
+    && COUNTRIES.every(c => flaggKod(c));
+}
+// Läget för rundan (Länder/Huvudstäder/Flaggor) och växelns knappar. En
+// knapp vars läge inte går att spela här göms; går inget av dem göms hela
+// växeln (USA, engelska sajten, kompisutmaningar). Utforska har en egen
+// växel (#utforska-val, uppdateraUtforskStader); här sätts bara om dess
+// val Flaggor visar flaggtavlan.
+function uppdateraHuvudstadslage() {
+  const quiz = currentMode !== 'explore';
+  const kanHs = quiz && huvudstadKanSpelas();
+  const kanFlagga = quiz && flaggaKanSpelas();
+  huvudstadslage = kanHs && villFraga === 'huvudstad';
+  flagglage = kanFlagga && villFraga === 'flagga';
+  utforskaFlaggor = !quiz && utforskVal() === 'flagga';
+  if (flagglage || utforskaFlaggor) { laddaFlaggbilder(); forladdaFlaggor(); }
+  uppdateraHsKey();
+  const vx = document.getElementById('fraga-val');
+  if (vx) {
+    vx.style.display = kanHs || kanFlagga ? '' : 'none';
+    const aktiv = fragaLage();
+    let synliga = 0;
+    vx.querySelectorAll('.fraga-btn').forEach(b => {
+      const f = b.dataset.fraga;
+      const dold = (f === 'huvudstad' && !kanHs) || (f === 'flagga' && !kanFlagga);
+      b.style.display = dold ? 'none' : '';
+      if (!dold) synliga++;
+      const pa = f === aktiv;
+      b.classList.toggle('active', pa);
+      b.setAttribute('aria-pressed', pa ? 'true' : 'false');
+    });
+    // tre knappar: rubrikraden blir lite tätare (glob.html .tre-val) —
+    // bara då, så att två knappar och engelska sajten ser ut som förut
+    vx.closest('.info-header')?.classList.toggle('tre-val', !!(kanHs || kanFlagga) && synliga === 3);
+  }
+  uppdateraStadBildKnapp();
+  uppdateraQuizTexter();
+  window.flaggtavla?.uppdatera();      // tavlan eller globen
+  window.flaggblixt?.uppdatera();      // Flaggblixtens knappar (och stäng den vid lägesbyte)
+  uppdateraSpelVideo();
+}
+// vad rundan som pågår frågar efter
+const fragaLage = () => huvudstadslage ? 'huvudstad' : flagglage ? 'flagga' : 'land';
+// "Visa landbilder" i stadsläget: syns bara där, och visar sitt läge
+function uppdateraStadBildKnapp() {
+  const k = document.getElementById('stad-bilder-btn');
+  if (!k) return;
+  k.style.display = stadslage && currentMode !== 'explore' ? '' : 'none';
+  k.classList.toggle('pa', stadBilder);
+  const txt = k.querySelector('span');
+  if (txt) txt.textContent = stadBilder ? 'Dölj landbilder' : 'Visa landbilder';
+}
+const flera = hs => hs.huvudstad.includes(' / ');      // Bolivia, Sydafrika
+// det quizet frågar efter: landets namn, eller huvudstaden
+function promptNamn(c) {
+  const hs = huvudstadslage ? huvudstadFor(c) : null;
+  return hs ? hs.huvudstad : c.name;
+}
+const ordFragor = () => huvudstadslage ? 'huvudstäder' : flagglage ? 'flaggor' : ordLander();
+// huvudstadsrutan i quizets feedback (samma utseende som på landets kort).
+// Vid rätt svar står huvudstaden redan i rubriken, så där räcker regeln.
+function huvudstadRuta(hs, medRubrik) {
+  if (!hs || !(medRubrik || hs.association || hs.not)) return '';
+  return '<div class="hs-box">' +
+    (medRubrik ? `<div class="hs-rubrik">🏛️ ${flera(hs) ? 'Huvudstäder' : 'Huvudstad'}: <strong>${escHtml(hs.huvudstad)}</strong></div>` : '') +
+    (hs.association ? `<div class="hs-regel">${minnesHtml(hs.association)}</div>` : '') +
+    (hs.not ? `<div class="hs-not">${escHtml(hs.not)}</div>` : '') + '</div>';
+}
+// quizets fasta texter för läget (rubriken ovanför frågan, tipset i
+// sidhuvudet). Länder-texterna är exakt de som switchMode/uppdateraOrdval
+// skriver, så länderquizet ser ut som förut.
+function uppdateraQuizTexter() {
+  if (currentMode === 'explore') return;
+  const ho = document.getElementById('hitta-ord');
+  if (flagglage) {
+    if (ho) ho.textContent = 'Klicka på flaggan för:';
+    // (tipset i sidhuvudet har fast bredd på datorn, glob.html .header-hint:
+    // det här ska rymmas på en rad som Huvudstädernas längsta)
+    headerHint.textContent = bildlage ? 'Klicka på rätt flagga – den blir Jonas minnesbild!'
+                                      : 'Klicka på rätt flagga!';
+    return;
+  }
+  if (huvudstadslage) {
+    if (ho) ho.textContent = stadslage ? 'Klicka på huvudstaden:' : 'Hitta landet med huvudstaden:';
+    headerHint.textContent = stadslage ? 'Klicka på den vita cirkeln där huvudstaden ligger!'
+      : bildlage ? 'Bilderna hjälper dig — klicka på landet med huvudstaden!'
+      : 'Klicka på landet som har huvudstaden!';
+    return;
+  }
+  if (ho) ho.textContent = aktivSlug === 'usa' ? SPRAK.t('Hitta denna delstat:') : SPRAK.t('Hitta detta land:');
+  headerHint.textContent = bildlage
+    ? SPRAK.t('Bilderna hjälper dig — klicka på rätt {delstat}!',
+        { delstat: aktivSlug === 'usa' ? SPRAK.t('delstat') : SPRAK.t('land') })
+    : SPRAK.t('Klicka där du tror {landet} är!', { landet: ordLandet() });
+}
+// Huvudstädernas prickar och namn syns bara på avtäckta länder i
+// utforska-läget (i quizen skulle namnen skymma länder man letar efter).
+// Filtret byts högst en gång per bildruta: ett dolt namn med opacitet 0
+// skulle annars ändå ta plats och knuffa bort grannarnas namn.
+function synligaHuvudstader() {
+  if (currentMode !== 'explore' || document.body.classList.contains('startlage')) return [];
+  if (utforskStadLage()) return [];   // städerna har sina namnrutor (stad-etikett)
+  return [...revealed].filter(g => g < USA_GID && aktivByGid.has(g));
+}
+let hsDirtyFlag = false;
+function huvudstadDirty() {
+  if (!huvudstadGj.features.length) return;
+  flatDirty();
+  if (hsDirtyFlag || !map) return;
+  hsDirtyFlag = true;
+  requestAnimationFrame(() => {
+    hsDirtyFlag = false;
+    if (!map.getLayer('huvudstad-prick')) return;
+    const f = ['in', ['get', 'gid'], ['literal', synligaHuvudstader()]];
+    map.setFilter('huvudstad-prick', f);
+    map.setFilter('huvudstad-namn', f);
+    // stadsläget: de obesvarade städerna överst, de besvarade under dem.
+    // Småländernas cirklar (prickar) göms under tiden — de ser ut som
+    // städernas och skulle bara förvirra. Med synligheten, inte filtret:
+    // laddaUsa kopierar prickarnas filter och färger till usa-prickar.
+    // Utforska: alla städer är vita cirklar, upptäckta som oupptäckta; en
+    // upptäckt stad får en vit namnruta bredvid (stad-etikett). Ringen
+    // runt cirkeln man pekar på (stad-ring) tänds av hover-tillståndet.
+    const quiz = stadKlickLage(), utf = !quiz && utforskStadLage();
+    const runda = quiz ? [...stadRunda] : utf ? COUNTRIES.map(c => c.gid) : [];
+    const lista = gids => ['in', ['get', 'gid'], ['literal', gids]];
+    if (map.getLayer('stad-mal')) {
+      map.setFilter('stad-mal', lista(utf ? runda : runda.filter(g => !revealed.has(g))));
+      map.setFilter('stad-klar', lista(quiz ? runda.filter(g => revealed.has(g)) : []));
+      map.setFilter('stad-ring', lista(runda));
+      map.setFilter('stad-etikett', lista(utf ? runda.filter(g => revealed.has(g)) : []));
+      map.setFilter('stad-hinder', lista(utf ? runda : []));
+    }
+    map.setLayoutProperty('prickar', 'visibility', runda.length ? 'none' : 'visible');
+  });
+}
+
+// ── USA:s delstater: laddas först när regionen öppnas ──
+// Klickytor, prickar och gränser läggs som en egen källfamilj (usa-*) med
+// KOPIOR av världslagren — identiskt utseende, men de kan tändas/släckas
+// utan att röra världen. Delstatskonsten (usa.pmtiles) ritas ovanpå
+// världsarkivets USA-bild när lagren är tända.
+function laddaUsa() {
+  if (usaLaddad) return usaLaddad;
+  // cachas BARA vid framgång (som loadRegionConfig) — en nätblipp får inte
+  // göra delstatsregionen obrukbar för resten av sessionen
+  const forsok = (async () => {
+    const [reg, mark, grans, utst] = await Promise.all([
+      fetchJson(`assets/${USA_FILER.data}-regions.json?v=` + V),
+      fetchJson(`assets/${USA_FILER.data}-markers.json?v=` + V),
+      fetchJson(`assets/${USA_FILER.data}-borders.json?v=` + V),
+      fetchJson(`assets/${USA_FILER.data}-utstickare.json?v=` + V).catch(() => []),
+    ]);
+    usaInreKant = new Map();
+    for (const f of reg.features) {
+      if (f.properties.kant === 2) {
+        const bit = { id: f.id, gid: f.properties.gid, granne: f.properties.granne };
+        for (const g of [bit.gid, bit.granne]) {
+          if (!usaInreKant.has(g)) usaInreKant.set(g, []);
+          usaInreKant.get(g).push(bit);
+        }
+      }
+      // dekordelar (konst målad i havet) och kantbanden delar id med sin
+      // delstat (eller har egna) men huvudfeaturen ska äga uppslagen;
+      // remsorna är ingen delstat alls
+      if (f.properties.dekor || f.properties.remsa || f.properties.mask ||
+          f.properties.kant || f.properties.sjo) continue;
+      featureByFilename.set(f.properties.key.split('/')[1], f);
+      featureByGid.set(f.id, f);
+    }
+    map.addSource('usa-art', {
+      type: 'raster', url: 'pmtiles://' + USA_TILE_URL, tileSize: 256 });
+    map.addSource('usa-regioner', { type: 'geojson', data: reg });
+    map.addSource('usa-markorer', { type: 'geojson', data: mark });
+    map.addSource('usa-borders', { type: 'geojson', data: grans });
+    // klona världslagren: samma paint-uttryck, ny källa, dolda tills regionen
+    // öppnas. Ordningen (understa först) ger samma stapling som världens.
+    const klona = (fran, till, kalla, fore) => {
+      const l = JSON.parse(JSON.stringify(
+        map.getStyle().layers.find(x => x.id === fran)));
+      l.id = till; l.source = kalla;
+      l.layout = Object.assign(l.layout || {}, { visibility: 'none' });
+      map.addLayer(l, fore);
+    };
+    // delstatskonsten läggs under världens täcke (grannarnas gröna yta
+    // döljer konst som spiller över gränsen), delstatstäcket ovanpå det.
+    // Täcket är klippt till världens målade USA-yta och usa-borders har en
+    // yttre kontur ur samma geometri; världens linjer längs USA-kanten
+    // (usakant) släcks i regionen, så varje kant får exakt en linje
+    klona('art', 'usa-art', 'usa-art', 'cover');
+    // havsfärg över konstrester utanför kusten (direkt ovanpå konsten)
+    map.addLayer({ id: 'usa-mask', type: 'fill', source: 'usa-regioner',
+      filter: ['==', ['get', 'mask'], 1], layout: { visibility: 'none' },
+      paint: { 'fill-color': '#123050', 'fill-antialias': false } }, 'cover');
+    klona('cover', 'usa-cover', 'usa-regioner', 'borders');
+    map.setFilter('usa-cover', ['all', ['!', ['has', 'kant']], ['!', ['has', 'sjo']]]);
+    // de stora sjöarna: världskartan har dem som land (USA och Kanada möts
+    // mitt i sjön), men delstaterna slutar vid den riktiga stranden som på
+    // den platta kartan. Sjön målas i havsfärg ovanpå världens täcke
+    // (Kanadas gröna halva) och under delstaternas täcke
+    map.addLayer({ id: 'usa-sjo', type: 'fill', source: 'usa-regioner',
+      filter: ['==', ['get', 'sjo'], 1], layout: { visibility: 'none' },
+      paint: { 'fill-color': '#123050', 'fill-antialias': false } }, 'usa-cover');
+    // jämntjock kant runt avslöjade delstater: teckningens egen kontur
+    // klipptes bort eller åts upp där konsten inte nådde exakt fram till
+    // kusten och gränsen, och mot en grannstat ägs gränsen ofta av grannens
+    // bild. Ett band med samma tjocklek (geografiskt, som teckningens
+    // linjer) ligger därför innanför delstatens kant och syns när bilden
+    // syns. kant: 1 har delstatens id (feature-state följer med): hela
+    // bredden mot havet, halva mot grannstaterna — två avslöjade grannar
+    // ger en hel bredd tillsammans. kant: 2 är andra halvan mot EN granne,
+    // med eget id; visaInreKant tänder den när delstatens bild syns men
+    // grannens inte gör det. Under felblink och tips (rött/gult täcke) göms
+    // bandet, och vid hover får det samma vita slöja (0,25) som bilden
+    map.addLayer({ id: 'usa-kant', type: 'fill', source: 'usa-regioner',
+      filter: ['has', 'kant'], layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#474747', '#0a0a0a'],
+        'fill-opacity': ['case',
+          ['==', ['get', 'kant'], 2], ['case', ['boolean', ['feature-state', 'vis'], false], 1, 0],
+          ['any', ['boolean', ['feature-state', 'fel'], false],
+                  ['boolean', ['feature-state', 'tips'], false]], 0,
+          ['-', 1, DOLD_KONST]],
+      } }, 'borders');
+    klona('borders', 'usa-granser', 'usa-borders');
+    klona('prickar', 'usa-prickar', 'usa-markorer');
+    usaUtstickare = [];
+    for (const u of utst) {
+      const lager = 'usa-utst-' + u.gid;
+      map.addSource(lager, { type: 'image', url: dataUrl(u.bild + '?v=' + V), coordinates: u['hörn'] });
+      // byts direkt som delstatens bild (feature-state animeras aldrig)
+      const direkt = { duration: 0, delay: 0 };
+      map.addLayer({ id: lager, type: 'raster', source: lager, layout: { visibility: 'none' },
+        paint: { 'raster-opacity': 0, 'raster-fade-duration': 0, 'raster-resampling': 'linear',
+                 'raster-opacity-transition': direkt,
+                 'raster-brightness-min-transition': direkt } },
+        'usa-prickar');
+      usaUtstickare.push({ gid: u.gid, lager });
+    }
+    // tillstånd satta innan lagren fanns (t.ex. återbesök) läggs på igen
+    for (const [gid, t] of tillstand) {
+      if (gid < USA_GID) continue;
+      try {
+        map.setFeatureState({ source: 'usa-regioner', id: gid }, t);
+        map.setFeatureState({ source: 'usa-markorer', id: gid }, t);
+        map.setFeatureState({ source: 'usa-borders', id: gid }, t);
+      } catch (e) {}
+    }
+    for (const u of usaUtstickare) visaUtstickare(u.gid);
+    for (const gid of usaInreKant.keys()) visaInreKant(gid);
+  })();
+  usaLaddad = forsok;
+  forsok.catch(() => { usaLaddad = null; });
+  return forsok;
+}
+// utstickarbilden syns exakt när delstatens bild syns (DOLD_KONST = 0) och
+// följer täcket ovanpå den: borta under felblink och tips (rött/gult täcke),
+// samma vita slöja vid hover (brightness-min 0,25 = vitt med 0,25 opacitet)
+function visaUtstickare(gid) {
+  const u = usaUtstickare.find(x => x.gid === gid);
+  if (!u || !map || !map.getLayer(u.lager)) return;
+  const t = landState(gid);
+  const dold = t.gron || t.tackt || (t.svar || 0) >= 1 || t.fel || t.tips;
+  map.setPaintProperty(u.lager, 'raster-opacity', dold ? 0 : 1);
+  map.setPaintProperty(u.lager, 'raster-brightness-min', !dold && t.hover ? 0.25 : 0);
+}
+// syns delstatens bild? (samma villkor som DOLD_KONST, plus felblink och
+// tips, när täcket är rött/gult)
+function konstSyns(gid) {
+  const t = landState(gid);
+  return !(t.gron || t.tackt || (t.svar || 0) >= 1 || t.fel || t.tips);
+}
+// andra halvan av kanten mot en grannstat syns när delstatens bild syns men
+// grannens inte gör det (täckt, grön, kvittofärgad): då blir kanten lika
+// tjock som mot havet. Syns båda bilderna räcker de två första halvorna
+function visaInreKant(gid) {
+  const bitar = usaInreKant.get(gid);
+  if (!bitar || !map) return;
+  for (const b of bitar) {
+    try {
+      map.setFeatureState({ source: 'usa-regioner', id: b.id }, {
+        vis: konstSyns(b.gid) && !konstSyns(b.granne),
+        hover: !!landState(b.gid).hover,
+      });
+    } catch (e) { /* källan inte laddad än */ }
+  }
+}
+function visaUsaLager(pa) {
+  for (const id of ['usa-art', 'usa-mask', 'usa-sjo', 'usa-cover', 'usa-kant', 'usa-granser', 'usa-prickar',
+                    ...usaUtstickare.map(u => u.lager)]) {
+    // lagren finns inte förrän laddaUsa körts (MapLibre loggar ett fel i
+    // stället för att kasta, så kolla först)
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', pa ? 'visible' : 'none');
+  }
+  // världens USA-kontur ersätts av delstaternas egen yttre kontur
+  try { map.setFilter('borders', pa ? ['!=', ['get', 'usakant'], 1] : null); }
+  catch (e) {}
+}
+// klick och hover frågar delstatslagren FÖRST när regionen är aktiv —
+// de ligger överst och äger då USA-ytan
+function spelLager() {
+  return aktivSlug === 'usa'
+    ? ['usa-prickar', 'usa-cover', 'usa-sjo', 'prickar', 'former', 'cover']
+    : ['prickar', 'former', 'cover'];
+}
+// i delstatsregionen är världens USA-yta bara kuliss (konst under delstats-
+// lagren) — träffar på den räknas som hav, aldrig som svar eller hover.
+// Detsamma gäller dekordelar (konst målad i havet) så länge konsten är dold:
+// då är de havsfärgade och ett klick där är ett klick i havet.
+// De stora sjöarna (usa-sjo) är också hav: världskartan har Kanada under
+// sjöns kanadensiska halva, men allt som ligger under sjön i ritordningen
+// (träffarna kommer överst först) är dolt och räknas inte
+function spelTraffar(hits) {
+  const usa = aktivSlug === 'usa';
+  const uv = usa ? featureByFilename.get('usa') : null;
+  if (usa) {
+    const sjo = hits.findIndex(h => h.properties && h.properties.sjo);
+    if (sjo >= 0) hits = hits.slice(0, sjo);
+  }
+  return hits.filter(h => {
+    if (usa && (h.id === USA_REMSA_GID || h.id === USA_MASK_GID || (uv && h.id === uv.id))) return false;
+    if (h.properties && h.properties.dekor) {
+      const t = landState(h.id);
+      if (t.tackt || t.gron || (t.svar || 0) >= 1) return false;
+    }
+    return true;
+  });
 }
 
 // Cirkeln har FAST storlek på kartan (geografiskt förankrad — den zoomar
@@ -434,6 +1080,117 @@ function flagga(namn) {
   // subnationella flaggor (gbeng/gbsct/gbwls): svart flagga + tag-tecken
   return '\u{1F3F4}' + [...kod].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))) .join('') + '\u{E007F}';
 }
+// ── Riktiga flaggor och Jonas flaggbilder (bara svenska sajten) ──
+// assets/flaggor/<kod>.svg: en riktig flagga per kod i FLAGG_ISO (källor i
+// assets/flaggor/LICENSE). Flaggtavlan (flaggtavla.js) visar dem, och landets
+// kort i utforska-läget och quizets svar visar dem. Delstaterna har inga.
+// Flaggorna har ingen ?v: en flagga ändras nästan aldrig, och med ?v laddade
+// varje ny version ner alla igen (service workern cachar per URL och rensar
+// aldrig). Ändras en flagga får filen ett nytt namn.
+function flaggKod(c) {
+  if (!c || c.gid >= USA_GID) return null;
+  return FLAGG_ISO[c.namnSv || c.flaggNamn] || null;
+}
+function flaggSrc(c) {
+  const kod = flaggKod(c);
+  return kod ? `assets/flaggor/${kod.toLowerCase()}.svg` : '';
+}
+// länder vars flaggor ser likadana ut (bara nyansen skiljer); de ligger i
+// olika världsdelar, så det gäller bara världsquizet
+const FLAGG_TVILLINGAR = [['ID', 'MC'], ['TD', 'RO']];
+function flaggTvilling(a, b) {
+  const ka = flaggKod(a), kb = flaggKod(b);
+  return !!ka && !!kb && ka !== kb && FLAGG_TVILLINGAR.some(p => p.includes(ka) && p.includes(kb));
+}
+// flaggor som inte är 3:2 (platsen hålls med aspect-ratio medan de laddar):
+// Schweiz och Vatikanstaten är kvadratiska, Nepal är en dubbelvimpel
+const FLAGG_FORM = { ch: 'kvadrat', va: 'kvadrat', np: 'vimpel' };
+// alt-texten säger inte landet: namnet står alltid intill
+function flaggImg(c, klass) {
+  const src = flaggSrc(c);
+  const form = FLAGG_FORM[(flaggKod(c) || '').toLowerCase()];
+  return src ? `<img class="${klass}${form ? ' ' + form : ''}" src="${src}" alt="Flagga" draggable="false">` : '';
+}
+// Rundans flaggor hämtas när rundan börjar (som landbilderna i
+// preloadCountryImages): tavlan ska stå komplett direkt, och service
+// workern får dem till offlineläget. Små SVG:er (ett par kB styck).
+// Objekten sparas så att de inte städas bort.
+const flaggForladdade = new Map();     // src → Image
+function forladdaFlaggor() {
+  for (const c of COUNTRIES) {
+    const src = flaggSrc(c);
+    if (!src || flaggForladdade.has(src)) continue;
+    const i = new Image();
+    i.decoding = 'async';
+    i.src = src;
+    flaggForladdade.set(src, i);
+  }
+}
+// assets/flaggbilder.json: svenskt landnamn → Jonas minnesbild för flaggan
+// (en tecknad bild där flaggans delar är scenen) och hans korta text. Den
+// hämtas först när den behövs (flaggläget eller ett lands kort), och
+// bilderna först när de visas. Fälten utöver bild och text:
+//   h       bildens innehållshash (blir ?h=, så en URL bara byts när bilden gör det)
+//   not     en rad till under texten
+//   dolj, ledtrad  från v98, då frågan var flaggan och ledtråden inte fick
+//           säga landet. Nu är frågan landets namn: de läses inte längre.
+// En minnesbild som tecknas senare (för ett land som saknar en) läggs bara
+// till i filen — tavlan, ledtråden och korten tar med den av sig själva.
+const FLAGGBILD = new Map();     // svenskt landnamn → {bild, text, h, not}
+let flaggbilderLofte = null;
+function laddaFlaggbilder() {
+  if (SPRAK.lang !== 'sv') return Promise.resolve();
+  if (!flaggbilderLofte) {
+    flaggbilderLofte = fetchJson('assets/flaggbilder.json?v=' + V).then(d => {
+      for (const b of d.bilder) FLAGGBILD.set(b.land, b);
+      flaggbilderLaddade();
+    }).catch(e => {
+      console.warn('kunde inte läsa flaggbilder.json', e);
+      flaggbilderLofte = null;           // nästa behov försöker igen
+    });
+  }
+  return flaggbilderLofte;
+}
+function flaggbildFor(c) {
+  if (!c || c.gid >= USA_GID) return null;
+  return FLAGGBILD.get(c.namnSv || c.flaggNamn) || null;
+}
+// URL:en till Jonas minnesbild (?h= byts bara när bilden gör det)
+const flaggbildSrc = fb => fb.bild + (fb.h ? '?h=' + fb.h : '');
+// Minnesbilden med Jonas hela text (och noten) under.
+// ledtrad: quizets ledtråd och fel svar — utan minnesbild (ett land som
+//   saknar en, eller innan filen hunnit laddas) blir det inget: i
+//   ledtråden vore den riktiga flaggan ju själva svaret.
+// annars (rätt svar, landets kort): utan minnesbild visas den riktiga
+//   flaggan stor i stället.
+function flaggMinneHtml(c, ledtrad) {
+  const fb = flaggbildFor(c);
+  if (!fb) return ledtrad ? '' : `<div class="flagg-minne utan-bild">${flaggImg(c, 'flagg-riktig')}</div>`;
+  const text = escHtml(fb.text || '');
+  const not = fb.not ? `<div class="flagg-not">${escHtml(fb.not)}</div>` : '';
+  return '<div class="flagg-minne">' +
+    `<img class="flagg-minnesbild" src="${escHtml(flaggbildSrc(fb))}" alt="Jonas minnesbild för flaggan" draggable="false">` +
+    (text ? `<div class="flagg-minnestext">${text}</div>` : '') + not + '</div>';
+}
+// En minnesbild som inte går att hämta (offline innan den visats en gång)
+// göms i stället för att synas som en trasig bild; texten står kvar.
+// (error bubblar inte — fångas på vägen ner)
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.classList.contains('flagg-minnesbild')) {
+    img.style.display = 'none';
+  }
+}, true);
+// när flaggbilderna kommit: fyll i det som redan visas med reservflaggan
+function flaggbilderLaddade() {
+  if (flagglage && seterraTarget) {
+    setHint(flaggMinneHtml(seterraTarget, true), 'flagga', seterraHintBox.style.display !== 'none');
+  }
+  if (activeCountry !== null && infoCard.classList.contains('active')) {
+    const c = aktivByGid.get(activeCountry);
+    if (c) visaFlaggRuta(c);
+  }
+}
 
 
 // ══════════════════════
@@ -489,9 +1246,28 @@ if (ljudKnapp) ljudKnapp.addEventListener('click', () => {
 visaLjudlage();
 
 const configCache = {};
+// Andra språk: config.<lang>.json läggs ovanpå regionens svenska config.
+// Överst name/overlay, per land (via filename) namn, texter och för de
+// omritade delstaterna egen bild (file) och placering. namnSv behåller det
+// svenska namnet: delarnas länderlistor och flaggorna slås upp på det.
+function slaIhopConfig(raw, ov) {
+  const ut = { ...raw };
+  for (const k of ['name', 'overlay']) if (ov[k] != null) ut[k] = ov[k];
+  const per = new Map((ov.countries || []).map(c => [c.filename, c]));
+  ut.countries = raw.countries.map(c => {
+    const filename = c.filename || c.file.replace('countries/', '').replace('.webp', '');
+    return { ...c, ...(per.get(filename) || {}), filename, namnSv: c.name };
+  });
+  return ut;
+}
 async function loadRegionConfig(slug) {
   if (configCache[slug]) return configCache[slug];
-  const raw = await fetchJson(`assets/${slug}/config.json?v=` + V);
+  let raw = await fetchJson(`assets/${slug}/config.json?v=` + V);
+  // översättningen måste komma med: ett nätfel kastas (och cachas inte),
+  // annars fick resten av besöket den svenska configen
+  if (SPRAK.lang !== 'sv' && SPRAK.tillat(slug)) {
+    raw = slaIhopConfig(raw, await fetchJson(`assets/${slug}/config.${SPRAK.lang}.json?v=` + V));
+  }
   configCache[slug] = raw;
   return raw;
 }
@@ -503,9 +1279,12 @@ function buildCountries(slug, raw) {
     const filename = c.filename || c.file.replace('countries/', '').replace('.webp', '');
     const f = featureByFilename.get(filename);
     if (!f) { console.warn('ingen klickyta:', slug, filename); continue; }
+    const namnSv = c.namnSv || c.name;
     out.push({
-      name: c.name, filename, slug, gid: f.id,
+      name: c.name, namnSv, flaggNamn: namnSv, filename, slug, gid: f.id,
       desc: c.desc || '', assoc: c.imageAssociation || '',
+      // andra språk: bilden ur configen (omritade delstater har egen fil)
+      bild: SPRAK.lang === 'sv' ? null : `assets/${slug}/${c.file}?v=` + V,
     });
   }
   return out;
@@ -514,6 +1293,127 @@ function buildCountries(slug, raw) {
 // ══════════════════════════════════
 // MapLibre-globen
 // ══════════════════════════════════
+// lagerdefinitionen för städernas cirklar (två lager med samma utseende)
+// Som på GeoGuessr: cirkeln man pekar på behåller sin färg men får en
+// tjockare svart kant och en ljus ring runt sig (stadRingLager).
+const STAD_ZOOM = fn => ['interpolate', ['linear'], ['zoom'],
+  ...STAD_STOPP.flatMap(([z, r]) => [z, fn(r * STAD_SKALA, z)])];
+const pekad = (ja, nej) => ['case', ['boolean', ['feature-state', 'hover'], false], ja, nej];
+function stadLager(id) {
+  return { id, type: 'circle', source: 'huvudstader',
+    filter: ['in', ['get', 'gid'], ['literal', []]],
+    paint: {
+      'circle-radius': STAD_ZOOM(r => ['case',
+        ['boolean', ['feature-state', 'tips'], false], r * 1.5, r]),
+      'circle-color': ['case',
+        ['boolean', ['feature-state', 'fel'], false], ROD,
+        ['boolean', ['feature-state', 'tips'], false], GUL,
+        ['match', ['coalesce', ['feature-state', 'svar'], 0],
+          1, SVAR_FARG[1], 2, SVAR_FARG[2], 3, SVAR_FARG[3], 4, SVAR_FARG[4], '#ffffff']],
+      'circle-stroke-color': '#0a0a0a',
+      'circle-stroke-width': STAD_ZOOM((r, z) => {
+        const kant = z <= 1.4 ? 1.5 : z <= 6 ? 1.5 + (z - 1.4) / 4.6 * 0.5 : 2 + (z - 6) / 3.5 * 0.5;
+        return pekad(kant * 2, kant);
+      }),
+    } };
+}
+// ringen runt städernas cirkel man pekar på (under cirklarna; alla
+// rundans städer finns i filtret, men ringen syns bara vid hover). På
+// GeoGuessr är den ljusare än det gröna landet; här är länderna krämvita,
+// så ringen är i stället mörk och genomskinlig.
+function stadRingLager() {
+  return { id: 'stad-ring', type: 'circle', source: 'huvudstader',
+    filter: ['in', ['get', 'gid'], ['literal', []]],
+    paint: {
+      'circle-radius': STAD_ZOOM(r => r * 2 + 3),
+      'circle-opacity': 0,
+      'circle-stroke-color': '#16261c',
+      'circle-stroke-width': STAD_ZOOM(r => Math.max(2.5, r * 0.5)),
+      'circle-stroke-opacity': pekad(0.35, 0),
+    } };
+}
+// Osynliga hinder på varje stad i Utforska + Huvudstäder: namnrutorna
+// placeras aldrig över en cirkel (de hamnade annars bredvid fel stad, som
+// Montevideos ruta mellan Buenos Aires och Santiago). Ryms ingen ruta
+// väntar den tills man zoomat in; namnet syns ändå i rutan vid pekaren och
+// på kortet. Ligger ÖVER stad-etikett: maplibre placerar de översta
+// symbollagren först.
+const HINDER_BILD = 'stad-hinder', HINDER_PX = 20;
+function stadHinderLager() {
+  return { id: 'stad-hinder', type: 'symbol', source: 'huvudstader',
+    filter: ['in', ['get', 'gid'], ['literal', []]],
+    layout: {
+      'icon-image': HINDER_BILD,
+      // cirkelns diameter med kanten, i bildens storlek
+      'icon-size': STAD_ZOOM(r => 2 * (r + 3) / HINDER_PX),
+      'icon-padding': 0,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': false,
+    },
+    paint: { 'icon-opacity': 0 } };
+}
+function laggTillHinderBild() {
+  if (!map || map.hasImage(HINDER_BILD)) return;
+  map.addImage(HINDER_BILD, { width: HINDER_PX, height: HINDER_PX,
+    data: new Uint8Array(HINDER_PX * HINDER_PX * 4) });
+}
+// Utforska + Huvudstäder: en upptäckt stads vita namnruta bredvid cirkeln
+// (som på GeoGuessr). Rutan är en töjbar bild (laggTillEtikettBild) som
+// maplibre sträcker runt texten. Under cirklarna: en ruta får aldrig dölja
+// en grannstads cirkel (Montevideo bredvid Buenos Aires). Krockar två rutor
+// väljer maplibre en annan sida eller ett hörn, eller väntar tills man
+// zoomat in.
+function stadEtikettLager() {
+  return { id: 'stad-etikett', type: 'symbol', source: 'huvudstader',
+    filter: ['in', ['get', 'gid'], ['literal', []]],
+    layout: {
+      'text-field': ['get', 'namn'],
+      'text-font': ['Segoe UI Semibold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 1.4, 13, 5, 15, 8, 17],
+      // höger, vänster, under, över och de fyra hörnen, i em. Så långt ut att
+      // rutan (texten plus 8/4 px luft och 1 px marginal) aldrig krockar med
+      // stadens egen cirkel (stad-hinder, ±(r + 3) px) vid någon zoom, även
+      // med pekskärmens större cirklar — annars väljs den sidan aldrig
+      'text-variable-anchor-offset': [
+        'left', [1.7, 0], 'right', [-1.7, 0], 'top', [0, 1.4], 'bottom', [0, -1.6],
+        'top-left', [1.5, 1.35], 'bottom-left', [1.5, -1.5],
+        'top-right', [-1.5, 1.35], 'bottom-right', [-1.5, -1.5]],
+      'icon-padding': 1,
+      'text-justify': 'auto',
+      'text-max-width': 12,
+      'text-padding': 1,
+      'icon-image': ETIKETT_BILD,
+      'icon-text-fit': 'both',
+      'icon-text-fit-padding': [4, 8, 4, 8],
+    },
+    paint: {
+      'text-color': '#16261c',
+      'icon-opacity': 0.9,
+    } };
+}
+// den vita rundade rutan bakom namnet: töjbar i mitten, hörnen ligger kvar
+const ETIKETT_BILD = 'etikett-vit';
+function laggTillEtikettBild() {
+  if (!map || map.hasImage(ETIKETT_BILD)) return;
+  const pr = 2, sida = 24, horn = 6, px = sida * pr, h = horn * pr;
+  const duk = document.createElement('canvas');
+  duk.width = px; duk.height = px;
+  const g = duk.getContext('2d');
+  g.fillStyle = '#ffffff';
+  // en (enhets)pixel in från kanten: hela kantlinjen hamnar på duken
+  const a = 1, z = px - 1;
+  g.beginPath();
+  g.moveTo(h, a); g.lineTo(px - h, a); g.arcTo(z, a, z, h, h - a);
+  g.lineTo(z, px - h); g.arcTo(z, z, px - h, z, h - a);
+  g.lineTo(h, z); g.arcTo(a, z, a, px - h, h - a);
+  g.lineTo(a, h); g.arcTo(a, a, h, a, h - a);
+  g.closePath(); g.fill();
+  // tunn mörk kant: rutan ska synas mot de täckta ländernas krämvita
+  g.strokeStyle = 'rgba(22, 38, 28, 0.35)'; g.lineWidth = 2;
+  g.stroke();
+  map.addImage(ETIKETT_BILD, g.getImageData(0, 0, px, px), {
+    pixelRatio: pr, stretchX: [[h, px - h]], stretchY: [[h, px - h]], content: [0, 0, px, px] });
+}
 function initMap() {
   protocol = new pmtiles.Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -538,7 +1438,7 @@ function initMap() {
           // en zoomnivå djupare rutor för samma vy — konsten blir skarp
           // redan utzoomat i stället för suddig fram till nästa nivå
           tileSize: 256,
-          attribution: 'Illustrationer © Jonas · Gränser: Natural Earth',
+          attribution: SPRAK.t('Illustrationer © Jonas · Gränser: Natural Earth'),
         },
         borders: { type: 'geojson', data: dataUrl('assets/art-borders.json?v=' + V) },
         jorden: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: {
@@ -546,6 +1446,7 @@ function initMap() {
                                           [180, -89.9], [-180, -89.9]]] } } },
         regioner: { type: 'geojson', data: regionsGj },
         markorer: { type: 'geojson', data: markersGj },
+        huvudstader: { type: 'geojson', data: huvudstadGj },
       },
       layers: [
         // rymden bakom sfären; själva havet är en VEKTORSFÄR som syns
@@ -555,6 +1456,32 @@ function initMap() {
         { id: 'hav', type: 'fill', source: 'jorden',
           paint: { 'fill-color': '#123050' } },
         { id: 'art', type: 'raster', source: 'art', paint: { 'raster-resampling': 'linear' } },
+        // bildens antialiasing-frans (alfa < 128) ligger strax UTANFÖR
+        // klickytan — en kantlinje i havsfärg sväljer den så inga
+        // konturrester av den dolda bilden skymtar på havet. Linjen ligger
+        // UNDER täcket: där dekorn möter landets egen yta (Kubas riktiga
+        // form, Ecuadors kust) vinner täcket, och linjens yttre halva tar
+        // ändå fransen ute i havet
+        { id: 'cover-kant', type: 'line', source: 'regioner',
+          filter: ['any',
+            ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]],
+            ['==', ['get', 'dekor'], 1]],
+          paint: {
+            'line-color': '#123050',
+            // bredare i stor zoom: bläckfransen runt dekorn (Kubas cigarr)
+            // förstoras med kartan
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 9.5, 6],
+            'line-opacity': ['case',
+              // dekordelarna förblir hav vid felblink/tips/hover — fransen
+              // ska fortsätta döljas
+              ['==', ['get', 'dekor'], 1], DOLD_KONST,
+              ['any',
+                ['boolean', ['feature-state', 'fel'], false],
+                ['boolean', ['feature-state', 'tips'], false],
+                ['boolean', ['feature-state', 'hover'], false]], 0,
+              DOLD_KONST],
+          },
+          layout: { 'line-join': 'round' } },
         // täcket: badge-öar (bilden ligger i havet men har inte landets
         // form) döljs med HAVSFÄRG när de är täckta/gröna — den riktiga
         // formen och pricken nedanför visar var landet faktiskt finns.
@@ -567,11 +1494,13 @@ function initMap() {
             // klick. Havs-badges hålls havsfärgade även vid hover (deras
             // cirkel lyser i stället).
             'fill-color': ['case',
+              // dekordelar blinkar aldrig rött/gult: medan konsten är dold
+              // är de hav, och felklick/tips ska inte rita fram dem som
+              // ränder ute i havet (North Carolinas fartstreck, Alaskas svans)
+              ['==', ['get', 'dekor'], 1], '#123050',
               ['boolean', ['feature-state', 'fel'], false], ROD,
               ['boolean', ['feature-state', 'tips'], false], GUL,
-              ['any',
-                ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]],
-                ['==', ['get', 'dekor'], 1]], '#123050',
+              ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]], '#123050',
               ['boolean', ['feature-state', 'hover'], false],
                 ['case', ['boolean', ['feature-state', 'gron'], false], LJUSGRON,
                          ['boolean', ['feature-state', 'tackt'], false], HOVERGUL,
@@ -584,16 +1513,13 @@ function initMap() {
               ['>=', ['coalesce', ['feature-state', 'svar'], 0], 4], SVAR_FARG[4],
               TACK],
             'fill-opacity': ['case',
-              ['boolean', ['feature-state', 'fel'], false], 0.92,
-              ['boolean', ['feature-state', 'tips'], false], 0.92,
               // havs-badges/dekordelar döljs i havet även när landet fått
               // sin kvittofärg — bara den riktiga formen ska bära färgen
-              ['any',
-                ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]],
-                ['==', ['get', 'dekor'], 1]],
-                ['case', ['any', ['boolean', ['feature-state', 'gron'], false],
-                                 ['boolean', ['feature-state', 'tackt'], false],
-                                 ['>=', ['coalesce', ['feature-state', 'svar'], 0], 1]], 1, 0],
+              // (dekor även under felblink/tips, se fill-color)
+              ['==', ['get', 'dekor'], 1], DOLD_KONST,
+              ['boolean', ['feature-state', 'fel'], false], 0.92,
+              ['boolean', ['feature-state', 'tips'], false], 0.92,
+              ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]], DOLD_KONST,
               ['boolean', ['feature-state', 'hover'], false],
                 ['case', ['any', ['boolean', ['feature-state', 'gron'], false],
                                  ['boolean', ['feature-state', 'tackt'], false]], 1, 0.25],
@@ -602,28 +1528,6 @@ function initMap() {
               ['>=', ['coalesce', ['feature-state', 'svar'], 0], 1], 1,
               0],
           } },
-        // bildens antialiasing-frans (alfa < 128) ligger strax UTANFÖR
-        // klickytan — en kantlinje i havsfärg sväljer den så inga
-        // konturrester av den dolda bilden skymtar på havet
-        { id: 'cover-kant', type: 'line', source: 'regioner',
-          filter: ['any',
-            ['all', ['==', ['get', 'badge'], 1], ['==', ['get', 'hav'], 1]],
-            ['==', ['get', 'dekor'], 1]],
-          paint: {
-            'line-color': '#123050',
-            'line-width': 3,
-            'line-opacity': ['case',
-              ['any',
-                ['boolean', ['feature-state', 'fel'], false],
-                ['boolean', ['feature-state', 'tips'], false],
-                ['boolean', ['feature-state', 'hover'], false]], 0,
-              ['any',
-                ['boolean', ['feature-state', 'tackt'], false],
-                ['boolean', ['feature-state', 'gron'], false],
-                ['>=', ['coalesce', ['feature-state', 'svar'], 0], 1]], 1,
-              0],
-          },
-          layout: { 'line-join': 'round' } },
         // badge-ländernas RIKTIGA Natural Earth-form: medan landet är
         // täckt syns BARA cirkeln — formen visas först när landet
         // avslöjats (och som grön geografi i den gröna omvärlden)
@@ -651,6 +1555,9 @@ function initMap() {
             // id = gid) släcks när landet är täckt/grönt/kvittofärgat —
             // bilden de ramar in är ju dold då
             'line-opacity': ['case',
+              // riktiga kustlinjen för länder med förskjuten konst (Kuba):
+              // syns bara medan bilden är dold, som täckets riktiga form
+              ['==', ['get', 'sann'], 1], ['*', 0.9, DOLD_KONST],
               ['all',
                 ['any', ['==', ['get', 'badge'], 1], ['==', ['get', 'dekor'], 1]],
                 ['any', ['boolean', ['feature-state', 'tackt'], false],
@@ -658,6 +1565,36 @@ function initMap() {
                         ['>=', ['coalesce', ['feature-state', 'svar'], 0], 1]]],
               0, 0.9] },
           layout: { 'line-join': 'round', 'line-cap': 'round' } },
+        // huvudstäderna: svart prick med papperskant (de klickbara
+        // småländerna är tvärtom, papper med svart kant) och namnet intill.
+        // Filtret sätts av huvudstadDirty(); från början syns ingen. Under
+        // prickarna: ett täckt grannland (Vatikanstaten mitt i Rom) ska inte
+        // få en huvudstad mitt i sin klickcirkel. USA-lagren klonas ovanpå
+        // allt i laddaUsa, i samma ordning som förut.
+        { id: 'huvudstad-prick', type: 'circle', source: 'huvudstader',
+          filter: ['in', ['get', 'gid'], ['literal', []]],
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 1.4, 2.2, 3, 3, 6, 4.5, 9.5, 6],
+            'circle-color': '#0a0a0a',
+            'circle-stroke-color': TACK,
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1.4, 1, 6, 1.8],
+          } },
+        { id: 'huvudstad-namn', type: 'symbol', source: 'huvudstader', minzoom: 2,
+          filter: ['in', ['get', 'gid'], ['literal', []]],
+          layout: {
+            'text-field': ['get', 'namn'],
+            'text-font': ['Segoe UI Semibold'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 14, 8, 17],
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+            'text-radial-offset': 0.55,
+            'text-max-width': 9,
+            'text-padding': 1,
+          },
+          paint: {
+            'text-color': '#0a0a0a',
+            'text-halo-color': TACK,
+            'text-halo-width': 1.8,
+          } },
         // klickbar cirkel på täckta småländer. ABSOLUT storlek på kartan
         // (zoomar med geografin, ingen minsta skärmstorlek) och helt opak —
         // ritas ovanpå gränslinjerna så att inget land skymtar igenom.
@@ -679,12 +1616,29 @@ function initMap() {
             'circle-stroke-width': ['interpolate', ['linear'], ['zoom'],
               ...prickStops(spridd => spridd ? 2.5 : 1.5)],
           } },
+        // Bildquiz + Huvudstäder (som på Seterra): en vit cirkel där varje
+        // huvudstad i rundan ligger. De besvarade får kvittofärgen (antal
+        // försök, som länderna i bildquizet) och ligger i ett eget lager
+        // UNDER de obesvarade: en vit cirkel ska aldrig gömmas av en klar
+        // granne (Rom och Vatikanstaten ligger 2 km isär). Filtren sätts av
+        // huvudstadDirty(); träffarna räknas i stadVid(), inte av maplibre.
+        stadEtikettLager(),
+        stadRingLager(),
+        stadLager('stad-klar'),
+        stadLager('stad-mal'),
+        stadHinderLager(),
       ],
     },
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
+  // städernas namnrutor (stad-etikett) ritas på en bild som görs här
+  map.on('styleimagemissing', e => {
+    if (e.id === ETIKETT_BILD) laggTillEtikettBild();
+    if (e.id === HINDER_BILD) laggTillHinderBild();
+  });
 
   let hoverGid = null;
+  let stadHover = null;
   map.on('mousemove', e => {
     if ((currentMode === 'seterra' || currentMode === 'bildquiz') && seterraTarget && !seterraLocked) {
       cursorLabel.style.left = e.originalEvent.clientX + 'px';
@@ -694,7 +1648,23 @@ function initMap() {
       cursorLabel.style.left = e.originalEvent.clientX + 'px';
       cursorLabel.style.top = e.originalEvent.clientY + 'px';
     }
-    const hits = map.queryRenderedFeatures(e.point, { layers: ['prickar', 'former', 'cover'] });
+    // stadsläget: städerna är det enda man kan peka på — länderna lyser
+    // inte upp (då såg det ut som att man skulle klicka på landet)
+    const iStad = stadKlickLage(), iUtf = !iStad && utforskStadLage();
+    if (iStad || iUtf || stadHover !== null) {
+      const g = iStad ? (seterraTarget ? stadVid(e.point) : null) : iUtf ? stadVidUtforska(e.point) : null;
+      if (g !== stadHover) {
+        if (stadHover !== null) setStad(stadHover, { hover: false });
+        if (g !== null) setStad(g, { hover: true });
+        stadHover = g;
+      }
+      if (iStad || iUtf) {
+        if (hoverGid !== null) { setLand(hoverGid, { hover: false }); hoverGid = null; }
+        map.getCanvas().style.cursor = g !== null ? 'pointer' : '';
+        return;
+      }
+    }
+    const hits = spelTraffar(map.queryRenderedFeatures(e.point, { layers: spelLager() }));
     const gid = hits.length ? hits[0].id : null;
     if (document.body.classList.contains('startlage')) {
       // startsidan: hela världsdelen skimrar när man pekar på den
@@ -732,14 +1702,29 @@ function initMap() {
   }, { passive: true });
   map.on('click', e => {
     if (globTryck && globTryck.drog) return;   // rotation eller fångst, inget svar
-    let hits = map.queryRenderedFeatures(e.point, { layers: ['prickar', 'former', 'cover'] });
+    // stadsläget: bara städerna är svar. Ett klick på ett land eller i
+    // havet bredvid räknas inte alls (som på Seterra)
+    if (stadKlickLage()) {
+      if (performance.now() < stadSparr) return;
+      const g = seterraTarget ? stadVid(e.point) : null;
+      if (g !== null) handleMapClick(g, e.originalEvent);
+      return;
+    }
+    // Utforska + Huvudstäder: klick på en stad upptäcker den (eller döljer
+    // den igen); klick på land eller hav bredvid gör ingenting
+    if (utforskStadLage()) {
+      const g = stadVidUtforska(e.point);
+      if (g !== null) handleMapClick(g, e.originalEvent);
+      return;
+    }
+    let hits = spelTraffar(map.queryRenderedFeatures(e.point, { layers: spelLager() }));
     if (!hits.length && TRYCKMARGINAL) {
       // pekskärm: fingret missar lätt de små prickarna (Västindien!) —
       // fånga träffar strax intill, men bara när exakta träffen är tom
-      hits = map.queryRenderedFeatures(
+      hits = spelTraffar(map.queryRenderedFeatures(
         [[e.point.x - TRYCKMARGINAL, e.point.y - TRYCKMARGINAL],
          [e.point.x + TRYCKMARGINAL, e.point.y + TRYCKMARGINAL]],
-        { layers: ['prickar', 'former', 'cover'] });
+        { layers: spelLager() }));
       if (hits.length > 1) {
         // närmsta pricken vinner — i prickgyttret (Västindien utzoomat)
         // fick annars den överst ritade alla närliggande tryck. Gäller BARA
@@ -747,8 +1732,11 @@ function initMap() {
         // (sorteringen är stabil), annars vinner grannen vars mittpunkt
         // råkar ligga närmast i stället för landet man faktiskt nuddade
         const avst = f => {
-          if (!f.layer || f.layer.id !== 'prickar') return Infinity;
-          const m = markerPts.find(m2 => m2.gid === f.id);
+          if (!f.layer || (f.layer.id !== 'prickar' && f.layer.id !== 'usa-prickar')) return Infinity;
+          // punktens läge tas ur featurens egen geometri — funkar för både
+          // världens och delstaternas prickar (markerPts har bara världens)
+          const g = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
+          const m = g ? { lng: g[0], lat: g[1] } : markerPts.find(m2 => m2.gid === f.id);
           if (!m) return Infinity;
           const p = map.project([m.lng, m.lat]);
           return Math.hypot(p.x - e.point.x, p.y - e.point.y);
@@ -814,6 +1802,7 @@ function initMap() {
         map.setFeatureState({ source: 'borders', id: gid }, t);
       } catch (e) { /* källa saknas ännu — hämtas när den laddat */ }
     }
+    huvudstadDirty();
   });
 }
 
@@ -827,7 +1816,8 @@ function handleMapClick(gid, ev) {
   if (c) seterraClick(c);
   else {
     const f = regionsGj.features.find(f2 => f2.id === gid);
-    if (f) seterraClick({ name: f.properties.namn, filename: null, gid, desc: '', assoc: '', frammande: true });
+    if (f) seterraClick({ name: SPRAK.landnamn(f.properties.key, f.properties.namn), flaggNamn: f.properties.namn,
+                      filename: null, gid, desc: '', assoc: '', frammande: true });
   }
 }
 
@@ -882,8 +1872,11 @@ fetchJson('assets/art-borders.json?v=' + V)
   .then(gj => {
     borderFeats = gj.features.map(f => ({
       // badge-blobbar OCH dekordelar (Malaysias ansikte) bär sitt gid så
-      // konturerna kan släckas medan landet är täckt
-      gid: f.properties && (f.properties.badge || f.properties.dekor) ? f.properties.gid : 0,
+      // konturerna kan släckas medan landet är täckt; Kubas riktiga
+      // kustlinje (sann) ritas tvärtom bara medan bilden är dold
+      gid: f.properties && (f.properties.badge || f.properties.dekor || f.properties.sann)
+        ? f.properties.gid : 0,
+      sann: f.properties && f.properties.sann ? 1 : 0,
       lines: f.geometry.coordinates,
     }));
     flatDirty();
@@ -1116,11 +2109,12 @@ function composeFlat() {
   for (const f of regionsGj.features) {
     const t = landState(f.id);
     // havs-badges och dekordelar (Malaysias ansikte) döljs i havsfärg när
-    // landet är täckt eller kvittofärgat — de har ingen landform att visa
-    const havBadge = (f.properties.badge === 1 && f.properties.hav === 1) ||
-                     f.properties.dekor === 1;
+    // landet är täckt eller kvittofärgat — de har ingen landform att visa.
+    // Dekordelar blinkar inte heller vid felklick/tips (samma som globen)
+    const havBadge = f.properties.badge === 1 && f.properties.hav === 1;
     let color = null, alpha = 1;
-    if (t.fel) { color = ROD; alpha = 0.92; }
+    if (f.properties.dekor === 1) { if (t.gron || t.tackt || t.svar) color = SJO; }
+    else if (t.fel) { color = ROD; alpha = 0.92; }
     else if (t.tips) { color = GUL; alpha = 0.92; }
     else if (havBadge) { if (t.gron || t.tackt || t.svar) color = SJO; }
     else if (t.hover) {
@@ -1137,7 +2131,8 @@ function composeFlat() {
     flatCtx.fillStyle = color;
     traceFeature(flatCtx, f);
     flatCtx.fill('evenodd');
-    if (havBadge && !t.fel && !t.tips) {
+    // (dolda dekordelar har alltid havsfärg, så de stryks även vid fel/tips)
+    if ((havBadge && !t.fel && !t.tips) || f.properties.dekor === 1) {
       // svälj bildens antialiasing-frans strax utanför klickytan
       flatCtx.strokeStyle = color;
       flatCtx.lineWidth = 3;
@@ -1174,9 +2169,10 @@ function composeFlat() {
     flatCtx.beginPath();
     for (const bf of borderFeats) {
       if (bf.gid) {
-        // badge-blobbens kontur ritas bara när bilden faktiskt syns
+        // badge-blobbens kontur ritas bara när bilden faktiskt syns, den
+        // riktiga kustlinjen bara när den är dold
         const t = landState(bf.gid);
-        if (t.tackt || t.gron || t.svar) continue;
+        if (!!(t.tackt || t.gron || t.svar) !== !!bf.sann) continue;
       }
       for (const line of bf.lines) {
         let prev = null;
@@ -1190,6 +2186,8 @@ function composeFlat() {
     }
     flatCtx.stroke();
   }
+  // huvudstäderna under klickcirklarna, som på globen
+  ritaHuvudstaderFlat();
   // klickbara cirklar på täckta småländer — absolut storlek på kartan
   // (zoomar med geografin), ritas EFTER gränslinjerna så inget syns igenom
   const pxPerDeg = flatScale() * 0.8487 * Math.PI / 180;
@@ -1206,6 +2204,51 @@ function composeFlat() {
     flatCtx.lineWidth = m.spridd ? 2.5 : 1.5;
     flatCtx.strokeStyle = '#0a0a0a';
     flatCtx.stroke();
+  }
+}
+// huvudstäderna på väggkartan: samma prick och namn som på globen, under
+// de täckta småländernas cirklar. Namn som skulle krocka med ett redan
+// ritat hoppas över (globen gör likadant)
+function ritaHuvudstaderFlat() {
+  if (!huvudstadPts.length) return;
+  const syns = new Set(synligaHuvudstader());
+  if (!syns.size) return;
+  const r = Math.min(5, 2 + flat.k * 0.5);
+  const storlek = Math.round(Math.min(15, 10 + flat.k));
+  flatCtx.font = `${storlek}px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif`;
+  flatCtx.textBaseline = 'middle';
+  flatCtx.lineJoin = 'round';
+  const pts = [];
+  for (const h of huvudstadPts) {
+    if (!syns.has(h.gid)) continue;
+    const [x, y] = projPt(h.lng, h.lat);
+    if (x < -200 || x > flat.W + 200 || y < -20 || y > flat.H + 20) continue;
+    pts.push({ x, y, namn: h.namn });
+    flatCtx.beginPath();
+    flatCtx.arc(x, y, r, 0, Math.PI * 2);
+    flatCtx.fillStyle = '#0a0a0a';
+    flatCtx.fill();
+    flatCtx.lineWidth = 1.5;
+    flatCtx.strokeStyle = TACK;
+    flatCtx.stroke();
+  }
+  if (flat.k < 1.5) return;                // hela världen: bara prickarna
+  // namnen ovanpå alla prickar; prickarna räknas som upptagna
+  const tagna = pts.map(q => [q.x - r, q.y - r, q.x + r, q.y + r]);
+  for (const { x, y, namn } of pts) {
+    const w = flatCtx.measureText(namn).width;
+    // höger om pricken, annars vänster
+    for (const tx of [x + r + 3, x - r - 3 - w]) {
+      const ruta = [tx - 2, y - storlek / 2 - 2, tx + w + 2, y + storlek / 2 + 2];
+      if (tagna.some(q => ruta[0] < q[2] && ruta[2] > q[0] && ruta[1] < q[3] && ruta[3] > q[1])) continue;
+      tagna.push(ruta);
+      flatCtx.lineWidth = 3;
+      flatCtx.strokeStyle = TACK;
+      flatCtx.strokeText(namn, tx, y);
+      flatCtx.fillStyle = '#0a0a0a';
+      flatCtx.fillText(namn, tx, y);
+      break;
+    }
   }
 }
 
@@ -1236,6 +2279,11 @@ function flatHit(ev) {
   // ÖVERST ritade featuren, och ritordningen är filordningen
   for (let fi = regionsGj.features.length - 1; fi >= 0; fi--) {
     const f = regionsGj.features[fi];
+    // dekordelar är hav medan konsten är dold (som spelTraffar på globen)
+    if (f.properties.dekor) {
+      const t = landState(f.id);
+      if (t.tackt || t.gron || (t.svar || 0) >= 1) continue;
+    }
     let inside = false;
     for (const poly of f.geometry.coordinates) {
       for (const ring of poly) {
@@ -1408,16 +2456,19 @@ async function initOrig() {
     origShapes[key] = { file: `assets/${slug}/${sh.file}`, left: sh.left, top: sh.top,
       width: sh.width, height: sh.height, hitOnly: !!sh.hitOnly, data: null, canvas: null };
   }
-  const list = raw.countries.map(c => ({
-    name: c.name,
-    filename: c.filename || c.file.replace('countries/', '').replace('.webp', ''),
-    left: c.left, top: c.top, width: c.width, height: c.height,
-  }));
+  const list = raw.countries.map(c => {
+    const filename = c.filename || c.file.replace('countries/', '').replace('.webp', '');
+    return {
+      name: c.name, filename,
+      bild: SPRAK.lang === 'sv' ? `assets/${slug}/countries/${filename}.webp` : `assets/${slug}/${c.file}?v=` + V,
+      left: c.left, top: c.top, width: c.width, height: c.height,
+    };
+  });
   origSorted = [...list].sort((a, b) => a.width * a.height - b.width * b.height);
   for (const c of list) {
     const img = document.createElement('img');
     img.className = 'country-overlay';
-    img.src = `assets/${slug}/countries/${c.filename}.webp`;
+    img.src = c.bild;
     img.draggable = false;
     origWrapper.appendChild(img);
     origOverlayEls[c.filename] = img;
@@ -1443,7 +2494,7 @@ async function initOrig() {
   ov.style.display = 'none';
   ov.onload = () => { ov.style.display = ''; origPosition(); };
   ov.onerror = () => ov.remove();
-  ov.src = `assets/${slug}/overlay.webp`;
+  ov.src = `assets/${slug}/${raw.overlay || 'overlay.webp'}` + (SPRAK.lang === 'sv' ? '' : '?v=' + V);
   origWrapper.appendChild(ov);
 
   // träffdata: alfakanalen i varje landbild (och specialform). Stora länder
@@ -1459,7 +2510,7 @@ async function initOrig() {
   const hitScale = (w, h) => (w * h > 1000000 ? 2 : 1);
   await Promise.all([
     ...list.map(async c => {
-      const i = await loadImg(`assets/${slug}/countries/${c.filename}.webp`);
+      const i = await loadImg(c.bild);
       if (!i) return;
       const s = hitScale(c.width, c.height);
       const w = Math.max(1, Math.round(c.width / s)), h = Math.max(1, Math.round(c.height / s));
@@ -1652,7 +2703,8 @@ function origApplyState(gid, t) {
       el.dataset.svar = String(nivaa);
     }
   } else if (el.dataset.svar) {
-    el.src = `assets/${origSlug}/countries/${a.filename}.webp`;
+    // a är det spelbara landet (bild bara satt på andra språk)
+    el.src = a.bild || `assets/${origSlug}/countries/${a.filename}.webp`;
     delete el.dataset.svar;
   }
   const glow = !t.fel && !!t.tackt && (!!t.hover || !!t.tips);
@@ -1788,7 +2840,7 @@ async function setView(vy) {
   } else if (vy === 'orig' && !origInit && !origLoading) {
     origLoading = true;
     load.style.display = '';
-    document.getElementById('spel-load-txt').textContent = 'Laddar originalkartan …';
+    document.getElementById('spel-load-txt').textContent = SPRAK.t('Laddar originalkartan …');
     try {
       await initOrig();
     } catch (e) {
@@ -1828,13 +2880,15 @@ function delMed(raw, id) { return delarFor(raw).find(d => d.id === id) || null; 
 
 async function startRegion(slug, flyg, delId) {
   window.kakSpara?.('spel_start', { region: slug, del: delId || null });
+  if (slug === 'usa') await laddaUsa();   // klickytor + lager måste finnas först
+  visaUsaLager(slug === 'usa');
   const raw = await loadRegionConfig(slug);
   const del = delMed(raw, delId);
   aktivDel = del ? del.id : null;
   COUNTRIES = buildCountries(slug, raw);
   if (del) {
     const vill = new Set(del.lander);
-    COUNTRIES = COUNTRIES.filter(c => vill.has(c.name));
+    COUNTRIES = COUNTRIES.filter(c => vill.has(c.namnSv));
   }
   aktivByGid = new Map(COUNTRIES.map(c => [c.gid, c]));
   aktivByFile = new Map(COUNTRIES.map(c => [c.filename, c]));
@@ -1850,8 +2904,8 @@ async function startRegion(slug, flyg, delId) {
   origRaw = raw;
   document.getElementById('view-orig').style.display = '';
 
-  document.title = `${aktivRegionNamn} – Jonas geografi`;
-  document.querySelector('header h1').textContent = aktivRegionNamn + ' 🌍';
+  document.title = `${aktivRegionNamn} – ${SPRAK.varumarke}`;
+  document.querySelector('header h1').textContent = aktivRegionNamn + ' ' + SPRAK.ikon;
   visaSpelVideo(slug);   // världsdelens film nås via play-knappen i headern
   // tränar man en del hoppar filmen till just den delens avsnitt
   const vk = document.getElementById('spel-video');
@@ -1860,14 +2914,35 @@ async function startRegion(slug, flyg, delId) {
   document.getElementById('spel-delar').style.display = delarFor(raw).length ? '' : 'none';
   document.querySelectorAll('[data-total]').forEach(el => el.textContent = COUNTRIES.length);
   seterraProgressLabel.textContent = `0 / ${COUNTRIES.length}`;
+  uppdateraOrdval();   // delstat/land i alla spelartexter
+  window.flaggblixt?.uppdatera();   // ny region: en pågående Flaggblixt stängs (mikrofonen av)
+  // Utforska: flaggtavlan för de nya länderna (eller globen, om Flaggor inte går här)
+  if (currentMode === 'explore') uppdateraHuvudstadslage();
   // hann någon välja quiz medan regionen laddade? starta det nu på riktigt
   if (seterraVantarPaData && currentMode !== 'explore') startSeterra();
 
-  // resten av världen grön, regionens länder täckta
+  // resten av världen grön, regionens länder täckta. I delstatsregionen är
+  // ALLA länder "resten av världen" (även USA — dess gröna yta ligger under
+  // delstatskonsten) och delstatsfeaturerna är de som täcks.
   for (const f of regionsGj.features) {
     if (aktivByGid.has(f.id)) setLand(f.id, { gron: false, tackt: true });
     else setLand(f.id, { gron: true, tackt: false });
   }
+  if (slug === 'usa') {
+    for (const gid of aktivByGid.keys()) setLand(gid, { gron: false, tackt: true });
+    // världens USA-yta är genomskinlig: dess täcke ligger OVANPÅ
+    // delstatskonsten och får inte skymma den. Delstatstäcket täcker hela
+    // ytan inom USA; läckaget in i Mexiko målas grönt som grannlandet
+    const usaVarld = featureByFilename.get('usa');
+    if (usaVarld) setLand(usaVarld.id, { gron: false, tackt: false });
+    setLand(USA_REMSA_GID, { gron: true, tackt: false });
+  }
+  sattUtforskBilder();   // Utforska + Huvudstäder med landbilderna på
+  // väggkartan bakas ur världsarkivet och känner inte delstaterna — göm
+  // det vyvalet i delstatsregionen (globen + originalkartan räcker gott)
+  const plattKnapp = document.getElementById('view-platt');
+  if (plattKnapp) plattKnapp.style.display = slug === 'usa' ? 'none' : '';
+  if (slug === 'usa' && aktivVy === 'platt') setView('glob');
   spelPadding();
   const kam = KAMERA[slug] || KAMERA.world;
   // en del av världsdelen får en egen kamera: ramen läggs runt just de
@@ -1944,6 +3019,7 @@ async function startWorld(count, fastaGids) {
   aktivByFile = new Map(COUNTRIES.map(c => [c.filename, c]));
   IMAGE_ASSOCIATIONS = Object.fromEntries(COUNTRIES.filter(c => c.assoc).map(c => [c.filename, c.assoc]));
   aktivSlug = 'world';
+  uppdateraOrdval();   // tillbaka till 'länder' om man kommer från delstaterna
   aktivRegionNamn = helaPotten
     ? `hela världen (alla ${count} länder)` : `hela världen (${count} länder)`;
   // egen rekordlista per antal — 10/20/30/50/100 länder tävlar var för sig,
@@ -1974,7 +3050,7 @@ async function startWorld(count, fastaGids) {
 // Utforska-läget
 // ══════════════════════
 function countryImgSrc(c) {
-  return `assets/${c.slug}/countries/${c.filename}.webp`;
+  return c.bild || `assets/${c.slug}/countries/${c.filename}.webp`;
 }
 // Förladda de spelbara ländernas bilder så infokortet och quiz-feedbacken
 // visar landbilden DIREKT i stället för efter en nedladdningssekund.
@@ -1992,10 +3068,127 @@ function preloadCountryImages() {
 const infoToggle = document.getElementById('info-toggle');
 const infoExtra = document.getElementById('info-extra');
 let infoUtfalld = false;
+// delstatsregionen pratar om delstater, inte länder — samma texter, rätt ord
+// (på engelska: the state / states / a state — via SPRAK.t)
+const ordLandet = () => aktivSlug === 'usa' ? SPRAK.t('delstaten') : SPRAK.t('landet');
+const ordLander = () => aktivSlug === 'usa' ? SPRAK.t('delstater') : SPRAK.t('länder');
+const ordEttLand = () => aktivSlug === 'usa' ? SPRAK.t('en delstat') : SPRAK.t('ett land');
+function uppdateraOrdval() {
+  visaInfoUtfalld();
+  const p = document.querySelector('#info-default p');
+  if (p) p.innerHTML = SPRAK.t('Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!', { ett: ordEttLand() });
+  const uo = document.getElementById('utforsk-ord');
+  if (uo) uo.textContent = ordLander();
+  const so = document.getElementById('stang-ord');
+  if (so) so.textContent = ordLandet();
+  const ho = document.getElementById('hitta-ord');
+  if (ho) ho.textContent = aktivSlug === 'usa' ? SPRAK.t('Hitta denna delstat:') : SPRAK.t('Hitta detta land:');
+  if (currentMode === 'explore') headerHint.textContent = SPRAK.t('Klicka på {ett}', { ett: ordEttLand() });
+  if (huvudstadslage || flagglage) uppdateraQuizTexter();
+  uppdateraUtforskStader();
+  uppdateraSpelVideo();
+}
+// Utforskas växel Länder/Huvudstäder/Flaggor och texterna när man upptäcker
+// städer eller flaggor (vanlig svenska: lägena finns bara på svenska
+// sajten). En knapp vars läge inte går här göms (Huvudstäder: alla länder
+// har en huvudstad på kartan, Flaggor: flaggaKanSpelas); finns bara Länder
+// kvar göms hela växeln. Länder-texterna skrivs av uppdateraOrdval ovan,
+// som alltid anropar hit sist.
+function uppdateraUtforskStader() {
+  const kanStad = utforskStaderKan(), kanFlagga = flaggaKanSpelas();
+  const val = utforskVal();
+  const vx = document.getElementById('utforska-val');
+  if (vx) {
+    vx.style.display = kanStad || kanFlagga ? '' : 'none';
+    let synliga = 0;
+    vx.querySelectorAll('.fraga-btn').forEach(b => {
+      const f = b.dataset.utforska;
+      const dold = (f === 'huvudstad' && !kanStad) || (f === 'flagga' && !kanFlagga);
+      b.style.display = dold ? 'none' : '';
+      if (!dold) synliga++;
+      const pa = f === val;
+      b.classList.toggle('active', pa);
+      b.setAttribute('aria-pressed', pa ? 'true' : 'false');
+    });
+    // tre knappar: rubrikraden blir tätare, som i quizen (glob.html .tre-val)
+    vx.closest('.info-header')?.classList.toggle('tre-val', (kanStad || kanFlagga) && synliga === 3);
+  }
+  // "Visa landbilder" (utforskBilder) hör bara till Huvudstäder: i Länder
+  // och Flaggor följer bilderna upptäckterna, och raden göms
+  const rad = document.getElementById('utforsk-bild-rad');
+  if (rad) rad.style.display = val === 'huvudstad' ? '' : 'none';
+  const bk = document.getElementById('utforsk-bilder-btn');
+  if (bk) {
+    bk.classList.toggle('pa', utforskBilder);
+    const txt = bk.querySelector('span');
+    if (txt) txt.textContent = utforskBilder ? 'Dölj landbilder' : 'Visa landbilder';
+  }
+  if (val === 'land') return;
+  const p = document.querySelector('#info-default p');
+  const uo = document.getElementById('utforsk-ord');
+  const so = document.getElementById('stang-ord');
+  if (val === 'flagga') {
+    // flaggtavlan: det är länderna som räknas (som i Länder), och kortets
+    // "klicka igen för att dölja" göms (glob.html)
+    if (p) p.innerHTML = 'Klicka på en flagga<br>för att läsa om landet<br>och se Jonas minnesbild!';
+    if (currentMode === 'explore') headerHint.textContent = 'Klicka på en flagga';
+    return;
+  }
+  if (p) p.innerHTML = 'Klicka på en vit cirkel<br>för att upptäcka huvudstaden!';
+  if (uo) uo.textContent = 'huvudstäder';
+  if (so) so.textContent = 'staden';
+  if (currentMode === 'explore') headerHint.textContent = 'Klicka på en vit cirkel för att upptäcka huvudstaden';
+}
+document.querySelectorAll('#utforska-val .fraga-btn').forEach(b => b.addEventListener('click', () => {
+  const vill = ['huvudstad', 'flagga'].includes(b.dataset.utforska) ? b.dataset.utforska : 'land';
+  if (vill === villUtforska) return;
+  const fore = utforskVal();
+  villUtforska = vill;
+  try { localStorage.setItem('utforska-fraga', vill); } catch (e) { /* privat läge */ }
+  window.kakSpara?.('utforska_vald', { fraga: vill,
+    region: (aktivSlug === 'world' ? 'varlden' : aktivSlug) || 'varlden' });
+  const nu = utforskVal();
+  // (valet gick inte här, så Utforska visade redan länderna: inget byte)
+  if (nu === fore) { uppdateraUtforskStader(); return; }
+  stoppaBlinkKvar();
+  hideExploreTooltip();
+  // Till eller från Huvudstäder: ett nytt pass, som när man går in i
+  // Utforska — kartan täcks, räknaren nollas och städernas cirklar städas
+  // bort (avtäckt betyder en upptäckt stad där, ett land annars). Mellan
+  // Länder och Flaggor är det samma länder som upptäcks: passet, kortet och
+  // räknaren står kvar. Under flaggtavlan sparar setLand bara tillståndet;
+  // tavlan lägger på allt när globen syns igen (flaggtavla.js tackKartan).
+  // Till Huvudstäder: landbilderna följer sedan knappen (sattUtforskBilder,
+  // valet står kvar mellan passen); till Länder eller Flaggor står alla
+  // länder täckta, som i ett nytt pass där.
+  if (fore === 'huvudstad' || nu === 'huvudstad') {
+    resetOverlays();
+    nollaStader();
+    sattUtforskBilder();
+    utforskade.clear();
+    activeCountry = null;
+    infoCard.classList.remove('active');
+    infoDefault.style.display = '';
+    exploredCountEl.textContent = '0';
+  }
+  uppdateraOrdval();
+  uppdateraHuvudstadslage();   // flaggtavlan eller globen (sist: tavlans texter)
+  huvudstadDirty();
+}));
+// "Visa landbilder" i Utforska + Huvudstäder: alla länders bilder av/på
+document.getElementById('utforsk-bilder-btn')?.addEventListener('click', () => {
+  utforskBilder = !utforskBilder;
+  window.kakSpara?.('utforska_bilder', { pa: utforskBilder,
+    region: (aktivSlug === 'world' ? 'varlden' : aktivSlug) || 'varlden' });
+  sattUtforskBilder();
+  uppdateraUtforskStader();
+});
 function visaInfoUtfalld() {
   infoExtra.style.display = infoUtfalld ? '' : 'none';
   infoToggle.classList.toggle('open', infoUtfalld);
-  infoToggle.textContent = infoUtfalld ? 'Dölj info om landet' : 'Visa info om landet';
+  infoToggle.textContent = infoUtfalld
+    ? SPRAK.t('Dölj info om {landet}', { landet: ordLandet() })
+    : SPRAK.t('Visa info om {landet}', { landet: ordLandet() });
 }
 infoToggle.addEventListener('click', () => {
   infoUtfalld = infoExtra.style.display === 'none';
@@ -2003,39 +3196,80 @@ infoToggle.addEventListener('click', () => {
 });
 function showInfoCard(c) {
   activeCountry = c.gid;
-  infoName.textContent = (flagga(c.name) + ' ' + c.name).trim();
+  infoName.textContent = (flagga(c.flaggNamn || c.name) + ' ' + c.name).trim();
   infoShape.src = countryImgSrc(c);
   const infoAssoc = document.getElementById('info-assoc');
   infoAssoc.textContent = c.assoc || '';
   infoAssoc.style.display = c.assoc ? '' : 'none';   // minnesregeln syns alltid
+  visaHuvudstad(huvudstadFor(c));
+  visaFlaggRuta(c);
   infoDesc.innerHTML = escHtml(c.desc);
   visaInfoUtfalld();
   infoDefault.style.display = 'none';
   infoCard.classList.add('active');
 }
+// huvudstaden och dess minnesregel på landets kort (svenska sajten)
+function visaHuvudstad(hs) {
+  const ruta = document.getElementById('info-hs');
+  if (!ruta) return;
+  ruta.style.display = hs ? '' : 'none';
+  if (!hs) return;
+  document.getElementById('info-hs-ord').textContent = flera(hs) ? 'Huvudstäder' : 'Huvudstad';
+  document.getElementById('info-hs-namn').textContent = hs.huvudstad;
+  const regel = document.getElementById('info-hs-regel');
+  regel.innerHTML = minnesHtml(hs.association);
+  regel.style.display = hs.association ? '' : 'none';
+  const not = document.getElementById('info-hs-not');
+  not.textContent = hs.not || '';
+  not.style.display = hs.not ? '' : 'none';
+}
+// "Flaggan" på landets kort (svenska sajten): den riktiga flaggan och Jonas
+// minnesbild med texten. Göms för ett land utan minnesbild och tills
+// flaggbilder.json kommit (flaggbilderLaddade fyller i).
+function visaFlaggRuta(c) {
+  const ruta = document.getElementById('info-flagga');
+  if (!ruta) return;
+  if (SPRAK.lang === 'sv' && c.gid < USA_GID && !FLAGGBILD.size) laddaFlaggbilder();   // delstaterna har inga
+  const fb = SPRAK.lang === 'sv' ? flaggbildFor(c) : null;
+  ruta.style.display = fb ? '' : 'none';
+  ruta.querySelector('.flagg-rubrik-flagga').innerHTML = fb ? flaggImg(c, 'flagg-riktig') : '';
+  document.getElementById('info-flagga-minne').innerHTML = fb ? flaggMinneHtml(c, false) : '';
+}
 function exploreClick(c, e) {
-  if (revealed.has(c.gid)) coverCountry(c.gid);
+  const stad = utforskStadLage();
+  if (stad) {
+    // städerna: upptäckten är namnrutan; landets bild följer knappen
+    // "Visa landbilder" (utforskBilder), inte klicket
+    if (revealed.has(c.gid)) revealed.delete(c.gid);
+    else { revealed.add(c.gid); utforskade.add(c.gid); }
+    huvudstadDirty();
+  } else if (revealed.has(c.gid)) coverCountry(c.gid);
   else revealCountry(c.gid);
   spela('klick');
   showInfoCard(c);
   if (e) {
     clearTimeout(exploreTooltipTimer);
     // minnesregeln direkt vid pekaren — och längre tid när det finns
-    // en regel att hinna läsa
-    cursorLabel.innerHTML = `<div class="tt-namn">${flagga(c.name)} ${escHtml(c.name)}</div>` +
-      (c.assoc ? `<div class="tt-assoc">${escHtml(c.assoc)}</div>` : '');
+    // en regel att hinna läsa. Städerna: staden, landet och stadens regel
+    const hs = stad ? huvudstadFor(c) : null;
+    cursorLabel.classList.remove('gg-etikett', 'tavla-etikett', 'utanfor');
+    cursorLabel.innerHTML = hs
+      ? `<div class="tt-namn">🏛️ ${escHtml(hs.huvudstad)}, ${flagga(c.flaggNamn || c.name)} ${escHtml(c.name)}</div>` +
+        (hs.association ? `<div class="tt-assoc">${minnesHtml(hs.association)}</div>` : '')
+      : `<div class="tt-namn">${flagga(c.flaggNamn || c.name)} ${escHtml(c.name)}</div>` +
+        (c.assoc ? `<div class="tt-assoc">${escHtml(c.assoc)}</div>` : '');
     cursorLabel.classList.add('explore-tooltip');
     cursorLabel.style.left = e.clientX + 'px';
     cursorLabel.style.top = e.clientY + 'px';
     cursorLabel.style.display = 'block';
-    exploreTooltipTimer = setTimeout(hideExploreTooltip, c.assoc ? 4000 : 1400);
+    exploreTooltipTimer = setTimeout(hideExploreTooltip, (hs ? hs.association : c.assoc) ? 4000 : 1400);
   }
   exploredCountEl.textContent = utforskade.size;
 }
 function hideExploreTooltip() {
   clearTimeout(exploreTooltipTimer);
   cursorLabel.style.display = 'none';
-  cursorLabel.classList.remove('explore-tooltip');
+  cursorLabel.classList.remove('explore-tooltip', 'gg-etikett');
 }
 // pekaretiketterna följer pekaren på FÖNSTERNIVÅ: kartans egna mousemove
 // tystnar medan man drar i globen, och då blev rutan stående där den var.
@@ -2060,15 +3294,22 @@ function startSeterra() {
     // Utan spärren startade ett 0-landsquiz som gav 100 % på 0 sekunder —
     // vänta i stället: startRegion kör igång quizet när länderna finns.
     seterraVantarPaData = true;
-    document.getElementById('seterra-target-name').textContent = 'Laddar …';
+    document.getElementById('seterra-target-name').textContent = SPRAK.t('Laddar …');
     return;
   }
   seterraVantarPaData = false;
+  uppdateraHuvudstadslage();          // rundans läge (Länder/Huvudstäder) låses här
   resetOverlays();
+  nollaStader();
+  stadRunda = new Set(stadslage ? COUNTRIES.map(c => c.gid) : []);
+  rundanMedBilder = stadslage && stadBilder;
   // bildquizet: konsten synlig hela tiden — man tränar på att koppla
-  // bild till land innan man kör klassiska quizet helt utan stöd
-  if (bildlage) COUNTRIES.forEach(c => setLand(c.gid, { tackt: false }));
+  // bild till land innan man kör klassiska quizet helt utan stöd.
+  // Städerna: bara om spelaren slagit på landbilderna
+  if (bildlage && (!stadslage || stadBilder)) COUNTRIES.forEach(c => setLand(c.gid, { tackt: false }));
+  huvudstadDirty();
   seterraQueue = shuffle([...COUNTRIES]);
+  window.flaggtavla?.nyRunda();       // flaggläget: tavlan blandas för rundan
   seterraCorrect = 0; seterraWrong = 0; seterraSvit = 0;
   seterraTotal = COUNTRIES.length;
   seterraLocked = false; seterraTargetMisses = 0;
@@ -2091,10 +3332,21 @@ function startSeterraRetry() {
   const missedList = COUNTRIES.filter(c => seterraMissedCountries.has(c.gid));
   if (missedList.length === 0) return;
   resetOverlays();
-  COUNTRIES.forEach(c => { if (!seterraMissedCountries.has(c.gid)) revealCountry(c.gid); });
-  if (bildlage) COUNTRIES.forEach(c =>
+  nollaStader();
+  // flaggtavlan: hela rundans tavla igen, och ett klick på en annan flagga
+  // är fel — de klarade länderna avtäcks inte (seterraClick hoppar över dem)
+  if (!flagglage) COUNTRIES.forEach(c => { if (!seterraMissedCountries.has(c.gid)) revealCountry(c.gid); });
+  if (stadslage) {
+    // bara de missade städernas cirklar är kvar; de andra länderna visar
+    // sina bilder (de är ju klara)
+    stadRunda = new Set(missedList.map(c => c.gid));
+    rundanMedBilder = stadBilder;
+    if (stadBilder) COUNTRIES.forEach(c => setLand(c.gid, { tackt: false }));
+    huvudstadDirty();
+  } else if (bildlage) COUNTRIES.forEach(c =>
     setLand(c.gid, { tackt: false, gron: !seterraMissedCountries.has(c.gid) }));
   seterraQueue = shuffle([...missedList]);
+  window.flaggtavla?.nyRunda(true);   // samma tavla som rundan, nollställd
   seterraCorrect = 0; seterraWrong = 0; seterraSvit = 0;
   seterraTotal = missedList.length;
   seterraLocked = false; seterraTargetMisses = 0;
@@ -2116,26 +3368,89 @@ function nextSeterraTarget() {
   if (seterraQueue.length === 0) { endSeterra(); return; }
   seterraTarget = seterraQueue.pop();
   seterraTargetMisses = 0;
-  seterraTargetName.textContent = seterraTarget.name;
-  cursorLabel.textContent = seterraTarget.name;
+  const namn = promptNamn(seterraTarget);
+  seterraTargetName.textContent = namn;
+  // stadsläget: som på GeoGuessr, en vit ruta "Klicka på <stad>"
+  cursorLabel.classList.remove('explore-tooltip');
+  cursorLabel.classList.toggle('gg-etikett', stadslage);
+  if (stadslage) cursorLabel.innerHTML = 'Klicka på <strong>' + escHtml(namn) + '</strong>';
+  else cursorLabel.textContent = huvudstadslage ? '🏛️ ' + namn : namn;
   // feedbacken (RÄTT! + landbilden) ligger kvar tills nästa svar —
-  // originalspelet visade bilden på kollaget; här är panelen platsen
-  setHint(seterraTarget.assoc || '');
+  // originalspelet visade bilden på kollaget; här är panelen platsen.
+  // Huvudstadsläget: ledtråden är huvudstadens minnesregel (den pekar på
+  // landets bild), i huvudstädernas gröna ton
+  const hs = huvudstadslage ? huvudstadFor(seterraTarget) : null;
+  if (hs) {
+    // stadsläget: en cirkel per land, även där huvudstäderna är flera
+    document.getElementById('hitta-ord').textContent = stadslage ? 'Klicka på huvudstaden:'
+      : flera(hs) ? 'Hitta landet med huvudstäderna:' : 'Hitta landet med huvudstaden:';
+    setHint(minnesHtml(hs.association), true);
+  } else if (flagglage) {
+    // flaggtavlan: ledtråden är Jonas minnesbild för flaggan med hela
+    // texten (öppnas när spelaren ber om den). Utan minnesbild (ett land
+    // som saknar en) göms knappen. "Klicka på Kina" vid pekaren.
+    setHint(flaggMinneHtml(seterraTarget, true), 'flagga');
+    window.flaggtavla?.fraga();
+  } else {
+    setHint(escHtml(seterraTarget.assoc || ''), false);
+  }
 }
 
-function setHint(text) {
-  currentHintText = text || '';
+// html: redan escapad (minnesreglernas *kursiv* blir <em>). typ: true eller
+// 'huvudstad' (huvudstadens regel, grön ruta), 'flagga' (Jonas minnesbild
+// för flaggan), annars landets vanliga ledtråd. visa: rutan öppen direkt.
+function setHint(html, typ, visa) {
+  currentHintHtml = html || '';
   seterraHintBox.style.display = 'none';
-  seterraHintBox.textContent = '';
+  seterraHintBox.innerHTML = '';
+  seterraHintBox.classList.toggle('hs-ledtrad', typ === true || typ === 'huvudstad');
+  seterraHintBox.classList.toggle('flagg-ledtrad', typ === 'flagga');
   seterraHintBtn.classList.remove('used');
-  seterraHintBtn.style.display = currentHintText ? '' : 'none';
+  seterraHintBtn.style.display = currentHintHtml ? '' : 'none';
+  if (visa) visaLedtrad();
 }
-seterraHintBtn.addEventListener('click', () => {
-  if (!currentHintText) return;
-  seterraHintBox.textContent = currentHintText;
+function visaLedtrad() {
+  if (!currentHintHtml) return;
+  seterraHintBox.innerHTML = currentHintHtml;
   seterraHintBox.style.display = '';
   seterraHintBtn.classList.add('used');
+  // flaggans ledtråd (bild + text) är hög: skrolla panelen så att den syns
+  // under frågan, som står fäst överst (flaggtavla.js). Platsen för bilden
+  // hålls med aspect-ratio, så måttet stämmer direkt — men rutan "poppar"
+  // in (hintPop skalar den), så en gång till när animationen är klar.
+  if (seterraHintBox.classList.contains('flagg-ledtrad')) {
+    const visa = () => {
+      if (seterraHintBox.style.display === 'none' || !seterraHintBox.classList.contains('flagg-ledtrad')) return;
+      window.flaggtavla?.visaRuta(seterraHintBox);
+    };
+    visa();
+    seterraHintBox.addEventListener('animationend', visa, { once: true });
+  }
+}
+// Länder/Huvudstäder/Flaggor: valet sparas och en ny runda börjar direkt
+// (som när man byter mellan Bildquiz och Klassiskt Quiz). Växeln finns bara
+// i quizen; Utforska har en egen (#utforska-val).
+document.querySelectorAll('#fraga-val .fraga-btn').forEach(b => b.addEventListener('click', () => {
+  const vill = ['huvudstad', 'flagga'].includes(b.dataset.fraga) ? b.dataset.fraga : 'land';
+  if (vill === fragaLage() && vill === villFraga) return;
+  villFraga = vill;
+  try { localStorage.setItem('quiz-fraga', vill); } catch (e) { /* privat läge */ }
+  window.kakSpara?.('fraga_vald', { fraga: vill, quiz: bildlage ? 'bild' : 'klassisk',
+    region: (aktivSlug === 'world' ? 'varlden' : aktivSlug) || 'varlden' });
+  if (currentMode !== 'explore') startSeterra();
+}));
+// stadsläget: landbilderna av/på mitt i rundan — bara obesvarade länder
+// byter (de hittade visar redan sin bild). Har bilderna varit på räknas
+// rundan inte till topplistan (endSeterra).
+document.getElementById('stad-bilder-btn')?.addEventListener('click', () => {
+  stadBilder = !stadBilder;
+  if (stadBilder && seterraTarget) rundanMedBilder = true;
+  if (stadslage) COUNTRIES.forEach(c => {
+    if (!revealed.has(c.gid)) setLand(c.gid, { tackt: !stadBilder });
+  });
+  uppdateraStadBildKnapp();
 });
+seterraHintBtn.addEventListener('click', visaLedtrad);
 
 function seterraClick(c) {
   if (!seterraTarget || seterraLocked) return;
@@ -2148,30 +3463,68 @@ function seterraClick(c) {
     const svar = Math.min(seterraTargetMisses + 1, 4);
     seterraTargetMisses = 0;
     spela('ratt');
-    if (bildlage) {
+    if (stadslage) {
+      // stadens cirkel får kvittofärgen och landets bild kommer fram
+      // (som i Klassiskt Quiz) — man ser vilket land staden hör till
+      revealCountry(c.gid);
+      setStad(c.gid, { svar, fel: false, tips: false, hover: false });
+      stadSparr = performance.now() + 400;
+    } else if (bildlage) {
       revealed.add(c.gid);
       setLand(c.gid, { svar, fel: false, tips: false, hover: false });
     } else {
       revealCountry(c.gid);
     }
     seterraFeedback.className = 'seterra-feedback correct-fb';
-    seterraFeedback.innerHTML = `<div class="fb-banner correct-banner">RÄTT!</div><div class="fb-title">${flagga(c.name)} ${escHtml(c.name)}</div><div class="fb-shape"><img src="${countryImgSrc(c)}" alt=""></div>${c.assoc ? `<div class="assoc-box">${escHtml(c.assoc)}</div>` : ''}<div class="fb-desc">${escHtml(c.desc)}</div>`;
+    const hs = huvudstadslage ? huvudstadFor(c) : null;
+    // huvudstadsläget: "Kiev är huvudstad i Ukraina", huvudstadens regel och
+    // bildens regel — landbeskrivningen hoppas över så panelen blir kort
+    // flaggläget: flaggan och landets namn, och Jonas minnesbild med texten
+    // som förstärkning (tavlan markerar flaggan). Utan minnesbild blir den
+    // riktiga flaggan stor under namnet i stället.
+    const flaggTitel = () => `<div class="fb-title fb-flagg-titel">${flaggbildFor(c) ? flaggImg(c, 'fb-flagga') : ''}<span>${escHtml(c.name)}</span></div>`;
+    seterraFeedback.innerHTML = flagglage
+      ? `<div class="fb-banner correct-banner">${SPRAK.t('RÄTT!')}</div>${flaggTitel()}${flaggMinneHtml(c, false)}`
+      : hs
+      ? `<div class="fb-banner correct-banner">${SPRAK.t('RÄTT!')}</div><div class="fb-title">${escHtml(hs.huvudstad)} ${flera(hs) ? 'är huvudstäder' : 'är huvudstad'} i ${flagga(c.flaggNamn || c.name)} ${escHtml(c.name)}</div><div class="fb-shape"><img src="${countryImgSrc(c)}" alt=""></div>${huvudstadRuta(hs, false)}${c.assoc ? `<div class="assoc-box">${escHtml(c.assoc)}</div>` : ''}`
+      : `<div class="fb-banner correct-banner">${SPRAK.t('RÄTT!')}</div><div class="fb-title">${flagga(c.flaggNamn || c.name)} ${escHtml(c.name)}</div><div class="fb-shape"><img src="${countryImgSrc(c)}" alt=""></div>${c.assoc ? `<div class="assoc-box">${escHtml(c.assoc)}</div>` : ''}<div class="fb-desc">${escHtml(c.desc)}</div>`;
     // konfetti bara vid var femte rätta svar i rad — lagom festligt
     seterraSvit++;
     if (seterraSvit % 5 === 0) burstConfetti();
     updateSeterraUI();
     nextSeterraTarget();
+  } else if (flagglage && flaggTvilling(c, seterraTarget)) {
+    // samma flagga (Indonesien/Monaco, Tchad/Rumänien): klicket är inget
+    // fel, men frågan gäller den andra flaggan på tavlan — leta vidare
+    const genitiv = n => /[sxz]$/i.test(n) ? n : n + 's';
+    seterraFeedback.className = 'seterra-feedback wrong-fb';
+    seterraFeedback.innerHTML = `<div class="fb-title fb-flagg-titel">${flaggImg(c, 'fb-flagga')}<span>${escHtml(c.name)}</span></div>`
+      + `<div class="assoc-box">Det där var ${escHtml(genitiv(c.name))} flagga – nästan likadan som ${escHtml(genitiv(seterraTarget.name))}! Det räknas inte som fel. Leta efter den andra.</div>`;
+    seterraLocked = true;
+    setTimeout(() => { seterraLocked = false; }, 600);
   } else {
     seterraWrong++;
     seterraSvit = 0;
     seterraTargetMisses++;
     spela('fel');
     seterraMissedCountries.add(seterraTarget.gid);
-    flashWrong(c.gid);
+    if (stadslage) flashStad(c.gid); else flashWrong(c.gid);
     seterraFeedback.className = 'seterra-feedback wrong-fb';
-    seterraFeedback.innerHTML = `<div class="fb-title">Det var ${flagga(c.name)} ${escHtml(c.name)}</div><div class="fb-shape"><img src="${countryImgSrc(c)}" alt=""></div>${c.assoc ? `<div class="assoc-box">${escHtml(c.assoc)}</div>` : ''}${c.desc ? `<div class="fb-desc">${escHtml(c.desc)}</div>` : ''}`;
+    // huvudstadsläget: det klickade landets huvudstad (avslöjar inte svaret)
+    const hsFel = huvudstadslage ? huvudstadFor(c) : null;
+    // stadsläget: "Det var Quito, huvudstad i Ecuador" (staden står i rubriken)
+    // flaggläget: "Det var 🇨🇳 Kina" med den klickade flaggans riktiga bild
+    // (emojin syns inte överallt) och dess minnesbild med texten — så lär
+    // sig spelaren även den flaggan. Ledtråden öppnas inte av sig själv.
+    const felFlagga = flagglage ? flaggImg(c, 'fb-flagga') : '';
+    const felTitel = stadslage && hsFel
+      ? `Det var ${escHtml(hsFel.huvudstad)}, ${flera(hsFel) ? 'huvudstäder' : 'huvudstad'} i ${flagga(c.flaggNamn || c.name)} ${escHtml(c.name)}`
+      : SPRAK.t('Det var {namn}', { namn: (felFlagga || flagga(c.flaggNamn || c.name)) + ' ' + escHtml(c.name) });
+    seterraFeedback.innerHTML = flagglage
+      ? `<div class="fb-title fb-flagg-titel">${felTitel}</div>${flaggMinneHtml(c, true)}`
+      : `<div class="fb-title">${felTitel}</div>${c.filename ? `<div class="fb-shape"><img src="${countryImgSrc(c)}" alt=""></div>` : ''}${huvudstadRuta(hsFel, !stadslage)}${c.assoc ? `<div class="assoc-box">${escHtml(c.assoc)}</div>` : ''}${c.desc && !huvudstadslage ? `<div class="fb-desc">${escHtml(c.desc)}</div>` : ''}`;
     updateSeterraUI();
-    if (seterraTargetMisses >= 3) blinkHint(seterraTarget.gid);
+    if (seterraTargetMisses >= 3) (stadslage ? blinkStad : blinkHint)(seterraTarget.gid);
     seterraLocked = true;
     setTimeout(() => { seterraLocked = false; }, 600);
   }
@@ -2194,6 +3547,7 @@ function updateSeterraTimer() {
   seterraTimeEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
 }
 
+let vidareOrig = null;   // "Vidare"-knappens text (bildquizet) innan stadsläget bytte den
 function endSeterra() {
   if (!seterraTotal) return;   // ett quiz utan länder kan aldrig bli "klart"
   clearInterval(seterraTimerInterval);
@@ -2210,22 +3564,32 @@ function endSeterra() {
   const m = Math.floor(seterraElapsed / 60), s = seterraElapsed % 60;
   // spel_start säger 'varlden' — quiz_klar ska inte säga 'world' om samma runda
   window.kakSpara?.('quiz_klar', { region: (aktivSlug === 'world' ? 'varlden' : aktivSlug) || 'varlden',
-    antal: seterraTotal, poang: score, tid: seterraElapsed, fel: seterraWrong, utmaning: !!aktivUtmaning });
+    antal: seterraTotal, poang: score, tid: seterraElapsed, fel: seterraWrong, utmaning: !!aktivUtmaning,
+    ...(huvudstadslage ? { fraga: 'huvudstad' } : flagglage ? { fraga: 'flagga' } : {}),
+    ...(stadslage ? { stad: true, bilder: rundanMedBilder } : {}) });
   seterraGame.classList.remove('active');
   seterraDone.classList.add('active');
   document.getElementById('seterra-final-score').textContent = score + '%';
   document.getElementById('seterra-final-detail').innerHTML =
-    `${seterraCorrect} av ${seterraTotal} länder<br>${seterraWrong} felklick<br>Tid: ${fmtTid(seterraTidExakt)}`;
+    SPRAK.t('{c} av {t} {lander}<br>{w} felklick<br>Tid: {tid}', { c: seterraCorrect,
+      t: seterraTotal, lander: ordFragor(), w: seterraWrong, tid: fmtTid(seterraTidExakt) });
   const retryBtn = document.getElementById('seterra-retry');
   if (seterraMissedCountries.size > 0) {
     retryBtn.style.display = '';
-    retryBtn.textContent = `Öva på felaktiga (${seterraMissedCountries.size} st)`;
+    retryBtn.textContent = SPRAK.t('Öva på felaktiga ({n} st)', { n: seterraMissedCountries.size });
   } else {
     retryBtn.style.display = 'none';
   }
   // bildquizet klarat → putta vidare mot klassiska quizet utan stöd
   const vidareBtn = document.getElementById('seterra-vidare');
-  if (vidareBtn) vidareBtn.style.display = bildlage ? '' : 'none';
+  if (vidareBtn) {
+    vidareBtn.style.display = bildlage ? '' : 'none';
+    // stadsläget hade redan bilderna avslagna: nästa steg är att hitta
+    // LANDET utan cirklarnas hjälp (Klassiskt Quiz + Huvudstäder)
+    if (vidareOrig === null) vidareOrig = vidareBtn.innerHTML;
+    if (stadslage) vidareBtn.textContent = 'Nu utan cirklar — Klassiskt Quiz! 🏆';
+    else vidareBtn.innerHTML = vidareOrig;
+  }
   // många fel i en stor världsdel → tipsa om delquizen (Afrika snittar
   // 7 felklick per runda; delarna hittas sällan spontant)
   const ovaDelBtn = document.getElementById('ova-del-btn');
@@ -2236,8 +3600,18 @@ function endSeterra() {
   spela('fanfar');
   // personbästa (medalj) och världsresans stämpel — bara riktiga, hela
   // klassiska omgångar räknas (en DEL av en världsdel ger varken medalj
-  // eller passtämpel: de gäller hela världsdelen)
-  if (!bildlage && !seterraIsRetry && aktivSlug && !aktivDel) {
+  // eller passtämpel: de gäller hela världsdelen). Huvudstäderna och
+  // flaggorna har egna medaljer men ger ingen stämpel: Jorden runt-resan
+  // gäller länderna
+  if ((huvudstadslage || flagglage) && !bildlage && !seterraIsRetry && aktivSlug && !aktivDel) {
+    const nyckel = (flagglage ? 'medalj-flagga-' : 'medalj-huvudstad-') + aktivSlug;
+    if (score > (+localStorage.getItem(nyckel) || 0)) localStorage.setItem(nyckel, score);
+    if (score >= 80 && RESA_ORDNING[resaState().steg] === aktivSlug) {
+      document.getElementById('seterra-final-detail').innerHTML +=
+        '<br><span class="resa-stampel">🧳 Passtämpeln får du i Länder-quizet — växla till Länder och kör igen!</span>';
+    }
+  }
+  if (!huvudstadslage && !flagglage && !bildlage && !seterraIsRetry && aktivSlug && !aktivDel) {
     const gammal = +localStorage.getItem('medalj-' + aktivSlug) || 0;
     if (score > gammal) localStorage.setItem('medalj-' + aktivSlug, score);
     if (score >= 80) {
@@ -2272,14 +3646,21 @@ function endSeterra() {
   // i en utmaning ersätter duellistan de vanliga topplistorna
   document.getElementById('topplista-knapp-klar').style.display = aktivUtmaning ? 'none' : '';
   document.getElementById('utm-vidare-btn').style.display = aktivUtmaning ? '' : 'none';
+  // stadsläget med landbilderna påslagna: rundan var lättare och hamnar
+  // inte i topplistan (samma lista som utan bilder vore orättvis)
+  const medBilder = stadslage && rundanMedBilder;
+  if (medBilder && !seterraIsRetry) {
+    document.getElementById('seterra-final-detail').innerHTML +=
+      '<br><span class="resa-stampel">🖼️ Du körde med landbilderna på, så rundan hamnar inte i topplistan.</span>';
+  }
   if (aktivUtmaning && !seterraIsRetry && !bildlage) {
     sparaUtmaningsResultat(score);
   } else if (aktivUtmaning) {
     visaDuellLista(null);            // övnings-/bildrunda i utmaningen: bara duellen visas
-  } else if (!seterraIsRetry && score === 100 && seterraWrong === 0) {
+  } else if (!seterraIsRetry && !medBilder && score === 100 && seterraWrong === 0) {
     autoSparaRundan(score);
     showCelebration(m, s);
-  } else if (!seterraIsRetry) {
+  } else if (!seterraIsRetry && !medBilder) {
     autoSparaRundan(score);
     showNameModal(score, m, s);
   } else {
@@ -2352,8 +3733,8 @@ function migreraGamlaKorningar() {
 // den sammanslagna världslistan cachas också under egen nyckel — när den
 // låg i HS_KEY laddade synken upp ANDRAS (rensade) poster igen från
 // varje spelares enhet, och skräpet återuppstod hur ofta det än städades
-function getCachadeHighscores() {
-  try { return JSON.parse(localStorage.getItem('cache-' + HS_KEY)) || []; }
+function getCachadeHighscores(nyckel = HS_KEY) {
+  try { return JSON.parse(localStorage.getItem('cache-' + nyckel)) || []; }
   catch { return []; }
 }
 // golvet läggs FÖRE topp 30-kapningen — annars upptar dolda fuskposter
@@ -2396,6 +3777,9 @@ function egnaPoster(local, minTid) {
   };
 }
 async function getHighscores() {
+  // listans nyckel läses en gång: växlar man läge (Bildquiz, Huvudstäder)
+  // medan listan laddar får rundorna inte hamna i fel lista
+  const nyckel = HS_KEY;
   const minTid = rimligMinTid();
   const local = getLocalHighscores();
   const egna = egnaPoster(local, minTid);
@@ -2407,12 +3791,12 @@ async function getHighscores() {
     // delade listan — ingen annan ser dem där, och listan ska se likadan
     // ut för alla
     const merged = local.filter(e => !e.odelad);
-    for (const e of getCachadeHighscores()) if (!seen.has(e.date)) merged.push(e);
+    for (const e of getCachadeHighscores(nyckel)) if (!seen.has(e.date)) merged.push(e);
     return toppNTid(egna.utanSamre(merged), minTid);
   };
   if (!firebaseDB) return lokalVy();
   try {
-    const snap = await firebaseDB.ref('highscores/' + HS_KEY).once('value');
+    const snap = await firebaseDB.ref('highscores/' + nyckel).once('value');
     const remote = [];
     const egnaSamre = {};
     snap.forEach(child => {
@@ -2423,7 +3807,7 @@ async function getHighscores() {
       if (egna.egenSamre(v)) egnaSamre[child.key] = null;
     });
     if (Object.keys(egnaSamre).length > 0) {
-      firebaseDB.ref('highscores/' + HS_KEY).update(egnaSamre).catch(() => {});
+      firebaseDB.ref('highscores/' + nyckel).update(egnaSamre).catch(() => {});
     }
     const remoteDates = new Set(remote.map(e => e.date));
     // synka aldrig upp omöjliga lokala poster (t.ex. gamla fuskresultat) —
@@ -2436,17 +3820,17 @@ async function getHighscores() {
     if (localOnly.length > 0) {
       const updates = {};
       for (const e of localOnly) {
-        const newKey = firebaseDB.ref('highscores/' + HS_KEY).push().key;
+        const newKey = firebaseDB.ref('highscores/' + nyckel).push().key;
         updates[newKey] = e;
       }
-      await firebaseDB.ref('highscores/' + HS_KEY).update(updates);
+      await firebaseDB.ref('highscores/' + nyckel).update(updates);
       remote.push(...localOnly);
     }
     const seen = new Set(remote.map(e => e.date));
     const merged = [...remote];
     for (const e of local) if (!seen.has(e.date) && !e.odelad) merged.push(e);
     const lista = toppNTid(egna.utanSamre(merged), minTid);
-    localStorage.setItem('cache-' + HS_KEY, JSON.stringify(lista));
+    localStorage.setItem('cache-' + nyckel, JSON.stringify(lista));
     return lista;
   } catch (e) {
     console.warn('Firebase read failed, using local:', e);
@@ -2505,7 +3889,7 @@ async function saveHighscore(name, score, time, wrong, odelad) {
 function fmtTid(t) {
   const tt = Math.round(t * 10);
   const m = Math.floor(tt / 600), s = Math.floor((tt % 600) / 10), d = tt % 10;
-  return `${m}:${s.toString().padStart(2, '0')}` + (d ? `,${d}` : '');
+  return `${m}:${s.toString().padStart(2, '0')}` + (d ? SPRAK.decimal + d : '');
 }
 // ── Namnvakt: topplistorna är en publik yta i ett barnspel ──
 // En besökare la in en slaktfilmssajts adress som "namn" på 13 listor
@@ -2523,18 +3907,47 @@ const NAMN_URL_RX = new RegExp(
 // kort och träffsäker ordlista — URL-mönstret och visningstvätten tar resten
 const NAMN_STOPP = ['watchdominion', 'knull', 'fitta', 'hora', 'porr', 'porn',
   'nazi', 'hitler', 'neger', 'nigga', 'n1gga', 'nigger', 'knark'];
+// Den engelska sidan har en egen engelsk lista ovanpå (bara där — svenskan
+// använder NAMN_STOPP precis som förut). På engelska prövas långa ord ett
+// ord i taget (annars fastnar "Matt Watson" på twat och "Russ Lutz" på
+// slut), efter att rader av enstaka bokstäver slagits ihop ("f u c k").
+// Korta ord bara som HELA ord, annars fastnar "ass" i Cassandra, svenska
+// "hora" i Horace och "nazi" i Nazir. Fraser som skrivs ihop prövas på hela
+// namnet utan mellanrum.
+const NAMN_STOPP_EN = SPRAK.lang === 'en';
+const NAMN_STOPP_FRAS = ['watchdominion', 'heilhitler', 'siegheil', 'killyourself'];
+const NAMN_STOPP_DEL = !NAMN_STOPP_EN ? NAMN_STOPP : NAMN_STOPP
+  .filter(o => !['hora', 'nazi', 'porr', 'watchdominion'].includes(o)).concat([
+  'fuck', 'fvck', 'phuck', 'motherf', 'bitch', 'biatch', 'whore', 'slut', 'faggot', 'retard',
+  'asshole', 'arsehole', 'dumbass', 'jackass', 'asshat', 'bullshit', 'dipshit', 'shithead',
+  'dickhead', 'bastard', 'dildo', 'jizz', 'twat', 'blowjob', 'handjob', 'hentai',
+  'nigg', 'kkk', 'neonazi']);
+const NAMN_STOPP_ORD = !NAMN_STOPP_EN ? null : new RegExp('(^|[^a-z])(' + [
+  'hora', 'nazi', 'nazis', 'porr', 'horny',
+  'ass', 'arse', 'fag', 'fags', 'cock', 'cocks', 'dick', 'dicks', 'tit', 'tits', 'titty',
+  'boob', 'boobs', 'cum', 'sex', 'sexy', 'anal', 'anus', 'rape', 'raped', 'rapist', 'nude',
+  'nudes', 'naked', 'piss', 'shit', 'shitty', 'crap', 'damn', 'cunt', 'pussy', 'wank', 'wanker',
+  'boner', 'penis', 'vagina', 'spic', 'chink', 'kike', 'coon', 'kys', 'hoe', 'hoes', 'stfu',
+  'wtf', 'milf', 'thot'].join('|') + ')(?![a-z])');
 function olampligtNamn(n) {
-  const norm = String(n || '').toLowerCase()
+  const lower = String(n || '').toLowerCase();
+  const norm = lower
     .replace(/\s*[([]?\s*(punkt|dot)\s*[)\]]?\s*/g, '.')   // "punkt com"-tricket
     .replace(/\s+/g, '');
-  return NAMN_URL_RX.test(norm) || NAMN_STOPP.some(o => norm.includes(o));
+  if (NAMN_URL_RX.test(norm)) return true;
+  if (!NAMN_STOPP_EN) return NAMN_STOPP_DEL.some(o => norm.includes(o));
+  const ordvis = lower.replace(/\b(\w)\s+(?=\w\b)/g, '$1');
+  return NAMN_STOPP_FRAS.some(o => norm.includes(o))
+    || ordvis.split(/[^a-z0-9]+/).some(w => NAMN_STOPP_DEL.some(o => w.includes(o)))
+    || NAMN_STOPP_ORD.test(lower);
 }
 const visningsNamn = n => olampligtNamn(n) ? '•••' : n;
 
 function hsTabellHtml(list, highlightEntry, rubrik) {
-  let html = `<h3>${rubrik || 'Topp 30'}</h3>` +
-    '<div class="hs-sortinfo">Bäst poäng vinner — vid lika poäng snabbast tid</div>' +
-    '<table class="hs-table"><thead><tr><th>#</th><th>Namn</th><th>Poäng</th><th>Tid</th></tr></thead><tbody>';
+  let html = `<h3>${rubrik || SPRAK.t('Topp 30')}</h3>` +
+    `<div class="hs-sortinfo">${SPRAK.t('Bäst poäng vinner — vid lika poäng snabbast tid')}</div>` +
+    `<table class="hs-table"><thead><tr><th>#</th><th>${SPRAK.t('Namn')}</th><th>${SPRAK.t('Poäng')}</th>` +
+    `<th>${SPRAK.t('Tid')}</th></tr></thead><tbody>`;
   list.forEach((e, i) => {
     const isCurrent = highlightEntry && e.date === highlightEntry.date && e.name === highlightEntry.name;
     html += `<tr class="${isCurrent ? 'hs-current' : ''}"><td>${i + 1}</td><td>${escHtml(visningsNamn(e.name))}</td><td>${e.score}%</td><td>${fmtTid(e.time)}</td></tr>`;
@@ -2544,7 +3957,7 @@ function hsTabellHtml(list, highlightEntry, rubrik) {
 
 async function renderHighscores(highlightEntry) {
   const container = document.getElementById('highscore-list');
-  container.innerHTML = '<div class="hs-empty">Laddar topplista...</div>';
+  container.innerHTML = `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
   const list = await getHighscores();
   // gick rundan sämre än ens eget rekord står den inte på delade listan —
   // markera raden som ÄR en själv i stället för ingen alls
@@ -2559,20 +3972,22 @@ async function renderHighscores(highlightEntry) {
     // rekordjagande spelare: "min tid kommer inte upp på leaderboarden")
     const plats = senasteHelaListan.findIndex(e => e.date === highlightEntry.date);
     if (plats >= 30) {
-      notis = `<div class="hs-plats">Din runda: ${highlightEntry.score} % på ` +
-        `${fmtTid(highlightEntry.time)} — plats ${plats + 1} av ${senasteHelaListan.length}. ` +
-        'Här visas topp 30.</div>';
+      notis = '<div class="hs-plats">' +
+        SPRAK.t('Din runda: {p} % på {tid} — plats {n} av {total}. Här visas topp 30.', {
+          p: highlightEntry.score, tid: fmtTid(highlightEntry.time),
+          n: plats + 1, total: senasteHelaListan.length }) + '</div>';
     }
   } else if (highlightEntry === null && seterraTotal && seterraTidExakt
              && seterraTidExakt < rimligMinTid()) {
     // saveHighscore avvisade rundan (under fuskgolvet) — förklara hellre
     // än att svälja den tyst
-    notis = `<div class="hs-plats">⚡ Blixtsnabbt! Tider under ${fmtTid(rimligMinTid())} ` +
-      'kan topplistan tyvärr inte skilja från fusk, så rundan räknas inte här.</div>';
+    notis = '<div class="hs-plats">⚡ ' + SPRAK.t('Blixtsnabbt! Tider under {tid} ' +
+      'kan topplistan tyvärr inte skilja från fusk, så rundan räknas inte här.',
+      { tid: fmtTid(rimligMinTid()) }) + '</div>';
   }
   container.innerHTML = (list.length === 0
-    ? '<div class="hs-empty">Inga sparade resultat ännu.</div>'
-    : hsTabellHtml(list, markera)) + notis;
+    ? `<div class="hs-empty">${SPRAK.t('Inga sparade resultat ännu.')}</div>`
+    : hsTabellHtml(list, markera, huvudstadslage ? 'Topp 30 — huvudstäder' : flagglage ? 'Topp 30 — flaggor' : undefined)) + notis;
 }
 
 // ── Topplistemodalen: global och personlig lista, nåbar när som helst ──
@@ -2580,29 +3995,32 @@ const topplistaModal = document.getElementById('topplista-modal');
 async function visaTopplista(flik) {
   document.getElementById('hs-flik-alla').classList.toggle('aktiv', flik === 'alla');
   document.getElementById('hs-flik-mina').classList.toggle('aktiv', flik === 'mina');
-  document.getElementById('topplista-region').textContent =
-    aktivRegionNamn + (bildlage ? ' — Bildquiz' : ' — Klassiskt Quiz');
+  document.getElementById('topplista-region').textContent = huvudstadslage || flagglage
+    ? `${aktivRegionNamn} — ${flagglage ? 'Flaggor' : 'Huvudstäder'} · ${bildlage ? 'Bildquiz' : 'Klassiskt Quiz'}`
+    : bildlage ? SPRAK.t('{region} — Bildquiz', { region: aktivRegionNamn })
+             : SPRAK.t('{region} — Klassiskt Quiz', { region: aktivRegionNamn });
   const inneh = document.getElementById('topplista-innehall');
   topplistaModal.style.display = 'flex';
-  inneh.innerHTML = '<div class="hs-empty">Laddar topplista...</div>';
+  inneh.innerHTML = `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
   const list = flik === 'alla' ? await getHighscores() : getLocalHighscores();
   let html = list.length === 0
-    ? `<div class="hs-empty">${flik === 'alla' ? 'Inga sparade resultat ännu.'
-        : 'Inga resultat på den här enheten ännu — kör ett quiz!'}</div>`
-    : hsTabellHtml(list, null, flik === 'alla' ? 'Topp 30 — alla spelare' : 'Dina resultat på den här enheten');
+    ? `<div class="hs-empty">${flik === 'alla' ? SPRAK.t('Inga sparade resultat ännu.')
+        : SPRAK.t('Inga resultat på den här enheten ännu — kör ett quiz!')}</div>`
+    : hsTabellHtml(list, null, flik === 'alla' ? SPRAK.t('Topp 30 — alla spelare')
+        : SPRAK.t('Dina resultat på den här enheten'));
   // flyttkoden bor under egna resultaten — det är därifrån man vill ta med
   // sig dem, och dit man vill läsa in dem på nya stället
   if (flik === 'mina') html += `
     <div class="flytt-ruta">
-      <div class="flytt-rubrik">Byter du enhet — eller har gamla resultat i Safari
-        som inte syns i appen? Flyttkoden tar med dem hit.</div>
+      <div class="flytt-rubrik">${SPRAK.t('Byter du enhet — eller har gamla resultat i Safari\n' +
+        '        som inte syns i appen? Flyttkoden tar med dem hit.')}</div>
       <div class="flytt-knappar">
-        <button id="flytt-export" type="button">&#128228; Kopiera flyttkod</button>
-        <button id="flytt-import" type="button">&#128229; Klistra in flyttkod</button>
+        <button id="flytt-export" type="button">&#128228; ${SPRAK.t('Kopiera flyttkod')}</button>
+        <button id="flytt-import" type="button">&#128229; ${SPRAK.t('Klistra in flyttkod')}</button>
       </div>
       <div id="flytt-form" style="display:none">
-        <textarea id="flytt-kod" rows="3" placeholder="Klistra in flyttkoden här"></textarea>
-        <button id="flytt-las-in" type="button">L&auml;s in</button>
+        <textarea id="flytt-kod" rows="3" placeholder="${SPRAK.t('Klistra in flyttkoden här')}"></textarea>
+        <button id="flytt-las-in" type="button">${SPRAK.t('Läs in')}</button>
       </div>
       <div id="flytt-status"></div>
     </div>`;
@@ -2630,12 +4048,12 @@ function skapaFlyttkod() {
 }
 function lasInFlyttkod(kod) {
   kod = (kod || '').trim();
-  if (!kod.startsWith('JG1.')) return { fel: 'Det där ser inte ut som en flyttkod.' };
+  if (!kod.startsWith('JG1.')) return { fel: SPRAK.t('Det där ser inte ut som en flyttkod.') };
   let paket;
   try { paket = JSON.parse(decodeURIComponent(escape(atob(kod.slice(4))))); }
-  catch { return { fel: 'Koden gick inte att läsa — kom hela med?' }; }
+  catch { return { fel: SPRAK.t('Koden gick inte att läsa — kom hela med?') }; }
   if (!paket || typeof paket.listor !== 'object' || !paket.listor) {
-    return { fel: 'Koden gick inte att läsa — kom hela med?' };
+    return { fel: SPRAK.t('Koden gick inte att läsa — kom hela med?') };
   }
   let nya = 0;
   for (const [k, lista] of Object.entries(paket.listor)) {
@@ -2669,7 +4087,7 @@ document.getElementById('topplista-innehall').addEventListener('click', async e 
     const status = document.getElementById('flytt-status');
     try {
       await navigator.clipboard.writeText(kod);
-      status.textContent = 'Kopierad! Klistra in den under Mina resultat på nya stället.';
+      status.textContent = SPRAK.t('Kopierad! Klistra in den under Mina resultat på nya stället.');
     } catch {
       // utan klippbordsrättighet (t.ex. äldre webbläsare): visa koden så
       // att den går att markera och kopiera för hand
@@ -2677,7 +4095,7 @@ document.getElementById('topplista-innehall').addEventListener('click', async e 
       form.style.display = '';
       const ruta = document.getElementById('flytt-kod');
       ruta.value = kod; ruta.select();
-      status.textContent = 'Markera och kopiera koden ovan.';
+      status.textContent = SPRAK.t('Markera och kopiera koden ovan.');
     }
   } else if (id === 'flytt-import') {
     const form = document.getElementById('flytt-form');
@@ -2689,7 +4107,8 @@ document.getElementById('topplista-innehall').addEventListener('click', async e 
     migreradeListor.clear();   // inflyttat namn kan låsa upp gamla listor
     await visaTopplista('mina');
     document.getElementById('flytt-status').textContent =
-      svar.nya ? `${svar.nya} resultat inlästa! 🎉` : 'Inget nytt att läsa in — allt fanns redan här.';
+      svar.nya ? SPRAK.t('{n} resultat inlästa! 🎉', { n: svar.nya })
+        : SPRAK.t('Inget nytt att läsa in — allt fanns redan här.');
   }
 });
 document.getElementById('topplista-knapp').addEventListener('click', () => visaTopplista('alla'));
@@ -2712,7 +4131,8 @@ const modalNameInput = document.getElementById('modal-name');
 function showNameModal(score, m, s) {
   document.getElementById('modal-score').textContent = score + '%';
   document.getElementById('modal-detail').innerHTML =
-    `${seterraCorrect} av ${seterraTotal} länder &bull; ${seterraWrong} fel &bull; ${fmtTid(seterraTidExakt)}`;
+    SPRAK.t('{c} av {t} {lander} &bull; {w} fel &bull; {tid}', { c: seterraCorrect,
+      t: seterraTotal, lander: ordFragor(), w: seterraWrong, tid: fmtTid(seterraTidExakt) });
   // namnet man sparat med förut fylls i — att trycka Spara ska räcka
   modalNameInput.value = localStorage.getItem(UTM_NAMN_KEY) || '';
   nameModalOverlay.classList.add('active');
@@ -2729,7 +4149,7 @@ function showNameModal(score, m, s) {
 let autoSparadLofte = null;
 function autoSparaRundan(score) {
   const namn = localStorage.getItem(UTM_NAMN_KEY);
-  autoSparadLofte = saveHighscore(namn || 'Anonym', score,
+  autoSparadLofte = saveHighscore(namn || SPRAK.t('Anonym'), score,
                                   seterraTidExakt, seterraWrong, true);
 }
 async function sparaMedNamn(name) {
@@ -2770,7 +4190,7 @@ function closeNameModal() { nameModalOverlay.classList.remove('active'); }
 // vänligt nej: webbadresser och fula ord blir inga topplistenamn
 function namnNekad(falt) {
   falt.value = '';
-  falt.placeholder = 'Välj ett annat namn 🙂';
+  falt.placeholder = SPRAK.t('Välj ett annat namn 🙂');
   falt.classList.add('namn-nej');
   setTimeout(() => falt.classList.remove('namn-nej'), 1200);
   falt.focus();
@@ -2800,11 +4220,16 @@ document.getElementById('seterra-diplom')?.addEventListener('click', () => {
   const namnEl = document.getElementById('diplom-namn');
   const sparat = localStorage.getItem(UTM_NAMN_KEY);
   if (namnEl && sparat) namnEl.textContent = sparat;
-  document.getElementById('diplom-region').textContent = aktivRegionNamn || 'världen';
-  document.getElementById('diplom-detalj').textContent =
-    `alla ${seterraTotal} länder · 100 % rätt · tid ${seterraTimeEl.textContent}`;
+  document.getElementById('diplom-region').textContent = huvudstadslage
+    ? 'huvudstäderna i ' + (aktivRegionNamn || 'världen')
+    : flagglage ? 'flaggorna i ' + (aktivRegionNamn || 'världen') : aktivRegionNamn || SPRAK.t('världen');
+  // (svenskan säger "länder" även i delstatsregionen — den engelska texten
+  // gäller bara USA: "all 50 states")
+  document.getElementById('diplom-detalj').textContent = huvudstadslage || flagglage
+    ? `alla ${seterraTotal} ${flagglage ? 'flaggor' : 'huvudstäder'} · 100 % rätt · tid ${seterraTimeEl.textContent}`
+    : SPRAK.t('alla {n} länder · 100 % rätt · tid {tid}', { n: seterraTotal, tid: seterraTimeEl.textContent });
   document.getElementById('diplom-datum').textContent =
-    new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' });
+    new Date().toLocaleDateString(SPRAK.datum, { year: 'numeric', month: 'long', day: 'numeric' });
   document.getElementById('diplom-modal').style.display = 'flex';
   spela('fanfar');
 });
@@ -2844,9 +4269,10 @@ nameModalOverlay.addEventListener('click', e => {
 // ══════════════════════
 function switchMode(mode, force) {
   if (mode === currentMode && !force) return;
+  stoppaBlinkKvar();
   currentMode = mode;
   bildlage = mode === 'bildquiz';
-  uppdateraHsKey();
+  uppdateraHuvudstadslage();
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
   if (mode === 'explore') {
     document.getElementById('explore-ui').style.display = '';
@@ -2855,13 +4281,16 @@ function switchMode(mode, force) {
     hideExploreTooltip();
     clearInterval(seterraTimerInterval);
     seterraTarget = null;
-    headerHint.textContent = 'Klicka på ett land';
+    headerHint.textContent = SPRAK.t('Klicka på {ett}', { ett: ordEttLand() });
     resetOverlays();
+    nollaStader();        // quizets kvittofärger på städerna hör inte hit
+    sattUtforskBilder();
     utforskade.clear();   // nytt pass genom världsdelen
     activeCountry = null;
     infoCard.classList.remove('active');
     infoDefault.style.display = '';
     exploredCountEl.textContent = '0';
+    uppdateraUtforskStader();
   } else {
     document.getElementById('explore-ui').style.display = 'none';
     document.getElementById('seterra-ui').style.display = '';
@@ -2869,10 +4298,11 @@ function switchMode(mode, force) {
     // en kvardröjande utforska-tooltip (timern löper i upp till 4 s) skulle
     // annars gömma quizets markörtext mitt i rundan när timern slår till
     hideExploreTooltip();
-    headerHint.textContent = bildlage ? 'Bilderna hjälper dig — klicka på rätt land!'
-                                      : 'Klicka där du tror landet är!';
+    uppdateraQuizTexter();
     startSeterra();
   }
+  huvudstadDirty();
+  window.flaggtavla?.uppdatera();     // utforska-passet är nollat: tavlans bockar också
 }
 document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => switchMode(btn.dataset.mode));
@@ -2880,24 +4310,26 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 
 // ✨: blinka länderna man INTE hittat än — önskemål från träningsläget
 // när de sista gömda länderna är svåra att se på den ifyllda kartan
-let blinkKvarTimer = null;
 document.getElementById('blink-kvar-btn').addEventListener('click', () => {
   const kvar = COUNTRIES.filter(c => !revealed.has(c.gid)).map(c => c.gid);
   if (!kvar.length) return;
-  clearInterval(blinkKvarTimer);
+  stoppaBlinkKvar();
+  blinkKvarGids = kvar;
   let n = 0;
+  // städerna: det är de vita cirklarna som blinkar, inte länderna
+  const satt = utforskStadLage() ? setStad : setLand;
   blinkKvarTimer = setInterval(() => {
-    for (const gid of kvar) if (!revealed.has(gid)) setLand(gid, { tips: n % 2 === 0 });
-    if (++n >= 6) {
-      clearInterval(blinkKvarTimer);
-      blinkKvarTimer = null;
-      for (const gid of kvar) setLand(gid, { tips: false });
-    }
+    for (const gid of kvar) satt(gid, { tips: n % 2 === 0 && !revealed.has(gid) });
+    if (++n >= 6) stoppaBlinkKvar();
   }, 260);
 });
 
 document.getElementById('show-all-btn').addEventListener('click', () => {
-  COUNTRIES.forEach(c => revealCountry(c.gid));
+  if (utforskStadLage()) {
+    // städerna: alla namnrutor fram; landbilderna följer sin knapp
+    COUNTRIES.forEach(c => { revealed.add(c.gid); utforskade.add(c.gid); });
+    huvudstadDirty();
+  } else COUNTRIES.forEach(c => revealCountry(c.gid));
   exploredCountEl.textContent = utforskade.size;
   if (COUNTRIES.length) showInfoCard(COUNTRIES[0]);
 });
@@ -2905,6 +4337,7 @@ document.getElementById('hide-all-btn').addEventListener('click', () => {
   // bara en bulkversion av att klicka bort länderna ett och ett — därför
   // står räknaren kvar, precis som den gör vid enstaka klick
   resetOverlays();
+  sattUtforskBilder();
   exploredCountEl.textContent = utforskade.size;
   activeCountry = null;
   infoCard.classList.remove('active');
@@ -2917,8 +4350,9 @@ document.getElementById('hide-all-btn').addEventListener('click', () => {
 if (firebaseDB && !/^(127\.|localhost)/.test(location.hostname)
     && !location.hostname.includes('--pr')) {
   const dag = new Date().toISOString().slice(0, 10);
-  firebaseDB.ref('besok/' + dag).transaction(c => (c || 0) + 1).catch(() => {});
-  firebaseDB.ref('besok/totalt').transaction(c => (c || 0) + 1).catch(() => {});
+  // den engelska sidan räknas för sig (besok/en-<dag>, besok/en-totalt)
+  firebaseDB.ref('besok/' + SPRAK.besokPrefix + dag).transaction(c => (c || 0) + 1).catch(() => {});
+  firebaseDB.ref('besok/' + SPRAK.besokPrefix + 'totalt').transaction(c => (c || 0) + 1).catch(() => {});
 }
 
 // ── Jonas high-five ──
@@ -3047,7 +4481,8 @@ function burstConfetti() {
 function showCelebration(m, s) {
   const overlay = document.getElementById('celebration-overlay');
   document.getElementById('celebration-detail').innerHTML =
-    `${seterraCorrect} av ${seterraTotal} länder &bull; 0 fel &bull; ${fmtTid(seterraTidExakt)}`;
+    SPRAK.t('{c} av {t} {lander} &bull; {w} fel &bull; {tid}', { c: seterraCorrect,
+      t: seterraTotal, lander: ordFragor(), w: 0, tid: fmtTid(seterraTidExakt) });
   overlay.classList.add('active');
   const stopConfetti = startConfetti(document.getElementById('confetti-canvas'));
   const celebMusic = new Audio('CELEBRATION.mp3');
@@ -3202,6 +4637,7 @@ function startPadding() {
 
 function startLage(flyg) {
   document.body.classList.add('startlage');
+  huvudstadDirty();
   document.querySelector('header').style.display = 'none';
   const sel = document.getElementById('region-selector');
   clearTimeout(selGomTimer);   // en väntande döljning från utflygningen får inte släcka oss
@@ -3251,6 +4687,11 @@ function startLage(flyg) {
 // till världsvyn och tona fram startöverlägget — samma glob hela tiden.
 function tillbakaTillStart() {
   aktivUtmaning = null;          // utmaningen gäller bara tills man lämnar den
+  aktivSlug = null;              // ordvalen (land/delstat) ska inte hänga kvar
+  uppdateraOrdval();
+  visaUsaLager(false);           // delstatslagren hör bara hemma i sin region
+  const plattKnappStart = document.getElementById('view-platt');
+  if (plattKnappStart) plattKnappStart.style.display = '';
   if (seterraTimerInterval) clearInterval(seterraTimerInterval);
   seterraTarget = null;
   cursorLabel.style.display = 'none';
@@ -3286,6 +4727,7 @@ function lamnaStart() {
   clearTimeout(selGomTimer);
   selGomTimer = setTimeout(() => { sel.style.display = 'none'; }, 450);
   document.body.classList.remove('startlage');
+  huvudstadDirty();
   document.body.classList.add('flyger');          // panelerna tonar in när kameran är framme
   document.querySelector('header').style.display = '';
   document.getElementById('back-btn').style.display = '';   // dold i grundmarkupen
@@ -3315,6 +4757,7 @@ const delOverlay = document.getElementById('del-overlay');
 function visaDelVal(slug, raw) {
   const delar = delarFor(raw);
   if (!delar.length) return;
+  window.flaggblixt?.stang();   // en Flaggblixt-runda (mikrofonen) stängs först
   document.getElementById('del-rubrik').textContent = raw.name.toUpperCase();
   const lista = document.getElementById('del-knappar');
   lista.innerHTML = '';
@@ -3347,7 +4790,20 @@ document.getElementById('ova-del-btn')?.addEventListener('click', async () => {
 delOverlay.addEventListener('click', e => {
   if (e.target === delOverlay) delOverlay.classList.remove('active');
 });
-document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+// USA:s delstater innan regionen är släppt på svenska sajten (sprak.js
+// SLAPPT): ingen startknapp (medaljerna och ▶ letar bland knapparna)
+if (!SPRAK.tillat('usa')) document.querySelector('.start-knappar .knapp[href="?region=usa"]')?.remove();
+// Alla flaggor (flaggalleriet) finns bara på svenska; knappen är en vanlig
+// länk, så klick-, medalj- och ▶-koden nedan väljer bara regionknapparna
+{
+  const fk = document.getElementById('flagg-knapp');
+  if (fk && SPRAK.lang === 'sv') {
+    fk.href = 'flaggor.html';
+    fk.title = 'Bläddra bland alla världens flaggor med minnesbilder';
+    fk.hidden = false;
+  } else fk?.remove();
+}
+document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
   a.addEventListener('click', e => {
     if (e.target.closest('.knapp-video')) return;   // ▶ sköter sig själv
     e.preventDefault();
@@ -3356,7 +4812,9 @@ document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a =>
 });
 window.addEventListener('popstate', () => {
   const r = new URLSearchParams(location.search).get('region');
-  if (!r) tillbakaTillStart();     // bakåt till starten: sömlöst, utan omladdning
+  // bakåt till starten: sömlöst, utan omladdning (en sida utan startsida
+  // laddar om och hamnar i sin region)
+  if (!r) { if (SPRAK.startRegion) location.reload(); else tillbakaTillStart(); }
   else location.reload();          // bakåt/framåt mellan regioner: enklast så
 });
 
@@ -3368,15 +4826,18 @@ window.addEventListener('popstate', () => {
 function medaljFor(pct) { return pct >= 100 ? '🥇' : pct >= 90 ? '🥈' : pct >= 70 ? '🥉' : ''; }
 // klick på medaljen visar resultatet bakom den — utan att knappen
 // under hinner resa i väg till regionen
-function visaMedaljInfo(span, slug) {
+// typ: undefined (länderna), 'huvudstad' eller 'flagga'
+function visaMedaljInfo(span, slug, typ) {
   let ruta = document.getElementById('medalj-info');
   if (!ruta) {
     ruta = document.createElement('div');
     ruta.id = 'medalj-info';
     document.body.appendChild(ruta);
   }
-  const pct = +localStorage.getItem('medalj-' + slug) || 0;
-  ruta.textContent = `${medaljFor(pct)} Ditt rekord: ${pct} %`;
+  const pct = +localStorage.getItem((typ ? 'medalj-' + typ + '-' : 'medalj-') + slug) || 0;
+  ruta.textContent = typ === 'huvudstad' ? `🏛️ ${medaljFor(pct)} Huvudstäder — ditt rekord: ${pct} %`
+    : typ === 'flagga' ? `🚩 ${medaljFor(pct)} Flaggor — ditt rekord: ${pct} %`
+    : `${medaljFor(pct)} Ditt rekord: ${pct} %`;
   const r = span.getBoundingClientRect();
   // klampa in i vyn — medaljerna vid kanten fick annars bubblan avklippt
   // utanför skärmen på smala mobiler
@@ -3388,7 +4849,7 @@ function visaMedaljInfo(span, slug) {
   visaMedaljInfo._timer = setTimeout(() => ruta.classList.remove('synlig'), 2200);
 }
 function visaMedaljer() {
-  document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
     const slug = new URL(a.href, location.href).searchParams.get('region');
     const pct = +localStorage.getItem('medalj-' + slug) || 0;
     const m = medaljFor(pct);
@@ -3407,6 +4868,42 @@ function visaMedaljer() {
     span.textContent = m;
     span.title = `Ditt rekord: ${pct} %`;
   });
+  // (en huvudstadsmedalj från förhandsvisningen syns först när
+  // huvudstäderna är släppta, sprak.js SLAPPT)
+  if (SPRAK.slappt('huvudstader')) visaHuvudstadMedaljer('huvudstad', 'Huvudstäder');
+  visaHuvudstadMedaljer('flagga', 'Flaggor');
+  // medaljerna som finns packas i rad (glob.html --plats): ingen tom lucka
+  // där en medalj saknas, och raden når inte filmknappen i onödan
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
+    const finns = ['.medalj', '.medalj-huvudstad', '.medalj-flagga']
+      .map(k => a.querySelector(':scope > ' + k)).filter(Boolean);
+    finns.forEach((span, i) => span.style.setProperty('--plats', i));
+    a.classList.toggle('tre-medaljer', finns.length === 3);
+  });
+}
+// huvudstadsquizets och flaggquizets medaljer: var sin liten medalj (med en
+// pelarbyggnad resp. en flagga) bredvid landquizets uppe till vänster på
+// världsdelens knapp
+function visaHuvudstadMedaljer(typ, rubrik) {
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
+    const slug = new URL(a.href, location.href).searchParams.get('region');
+    const pct = SPRAK.lang === 'sv' ? +localStorage.getItem(`medalj-${typ}-${slug}`) || 0 : 0;
+    const m = medaljFor(pct);
+    let span = a.querySelector('.medalj-' + typ);
+    if (!m) { if (span) span.remove(); return; }
+    if (!span) {
+      span = document.createElement('span');
+      span.className = 'medalj-' + typ;
+      span.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        visaMedaljInfo(span, slug, typ);
+      });
+      a.appendChild(span);
+    }
+    span.textContent = m;
+    span.title = `${rubrik} — ditt rekord: ${pct} %`;
+  });
 }
 
 // ══════════════════════
@@ -3421,7 +4918,8 @@ const RESA_ORDNING = ['sydamerika', 'nordamerika', 'europa', 'afrika', 'asien', 
 const SEGER_VIDEO = '';
 const RESA_NAMN = { europa: 'Europa', sydamerika: 'Sydamerika', nordamerika: 'Nordamerika',
   afrika: 'Afrika', asien: 'Asien', oceanien: 'Oceanien', vastindien: 'Västindien',
-  world: 'Hela världen 🌍' };
+  world: 'Hela världen 🌍', usa: SPRAK.t('USA:s delstater') + ' 🇺🇸' };   // usa: bara visningsnamn
+                                    // (utmaningar m.m.) — INTE med i resan
 function resaState() {
   let resa;
   try { resa = JSON.parse(localStorage.getItem('varldsresa')) || { steg: 0, klara: {} }; }
@@ -3551,6 +5049,10 @@ document.getElementById('world-start-btn').addEventListener('click', async () =>
 // visar listan för det antal som är valt i knappraden ovanför.
 document.getElementById('world-mina-btn').addEventListener('click', () => {
   bildlage = false;   // världstestets listor är klassiska quizets
+  // ...för det läge spelaren valt (alla världsdelar har huvudstäder och
+  // flaggor)
+  huvudstadslage = HUVUDSTAD.size > 0 && villFraga === 'huvudstad';
+  flagglage = SPRAK.lang === 'sv' && villFraga === 'flagga';
   HS_BAS = 'glob-world-highscores-' + (worldCount === 999 ? 'alla' : worldCount);
   uppdateraHsKey();
   aktivRegionNamn = worldCount === 999
@@ -3589,6 +5091,7 @@ const introBubbla = document.getElementById('intro-bubbla');
 const introText = document.getElementById('intro-text');
 const introNasta = document.getElementById('intro-nasta');
 const introHoppa = document.getElementById('intro-hoppa');
+const introLank = document.getElementById('intro-lank');
 const tourHal = document.getElementById('tour-hal');
 
 // jordglobens ruta på skärmen: centrum via kartprojektionen, radien ur
@@ -3674,14 +5177,39 @@ function forsokInstallTips() {
   startaTour(INSTALL_TIPS, 'install-tips-klar', null);
 }
 
+// v115: nu finns flaggorna! Återvändare får veta det en gång, före de andra
+// notiserna. Nya besökare möter flaggorna i spelgenomgången (SPEL_TOUR),
+// så när den gåtts klart behövs ingen notis (nastaSteg). Bara svenska sajten.
+// Länken går till flaggalleriet och räknas som att notisen är sedd.
+const FLAGG_TIPS = [
+  { stor: true, bild: 'assets/jonas/kul.webp', knapp: 'Tack, bra att veta!',
+    lank: { text: 'Visa mig flaggorna!', href: 'flaggor.html' },
+    text: 'Psst — en nyhet! Nu kan du lära dig alla världens flaggor här, med en minnesbild till varje flagga. Välj en världsdel och tryck på Flaggor, eller bläddra bland alla flaggor på en gång!' },
+];
+function startaFlaggTips(vidSlut) {
+  if (SPRAK.lang !== 'sv') return false;
+  if (localStorage.getItem('flagg-tips-klar')) return false;
+  if (!document.body.classList.contains('startlage')) return false;
+  if (introOverlay.style.display !== 'none') return false;   // annan tur igång
+  startaTour(FLAGG_TIPS, 'flagg-tips-klar', vidSlut);
+  return true;
+}
+
 // återvändarnas korta engångsnotiser — en i taget, aldrig två på varandra
 function startaStartNotiser() {
   installTipsVantar = true;
-  const visarFeedback = startaFeedbackTips(() => {
+  const resten = () => {
+    const visarFeedback = startaFeedbackTips(() => {
+      introOverlay.style.display = 'none';
+      forsokInstallTips();
+    });
+    if (!visarFeedback) forsokInstallTips();
+  };
+  const visarFlaggor = startaFlaggTips(() => {
     introOverlay.style.display = 'none';
-    forsokInstallTips();
+    resten();
   });
-  if (!visarFeedback) forsokInstallTips();
+  if (!visarFlaggor) resten();
 }
 
 // spelvyns genomgång: förklarar lägena första gången man är inne.
@@ -3693,27 +5221,42 @@ function underKnappen(r, jw) {
            bottom: Math.max(0, window.innerHeight - r.bottom - jh - 12) };
 }
 const SPEL_TOUR = [
-  { stor: true, bild: 'assets/jonas/hej.webp', knapp: 'Ja, visa mig!',
-    text: 'Nu är vi inne! Ska jag snabbt förklara hur lägena funkar?' },
+  { stor: true, bild: 'assets/jonas/hej.webp', knapp: SPRAK.t('Ja, visa mig!'),
+    text: SPRAK.t('Nu är vi inne! Ska jag snabbt förklara hur lägena funkar?') },
   { el: () => document.querySelector('.mode-btn[data-mode="explore"]'),
     bild: 'assets/jonas/upp.webp', plats: underKnappen,
-    text: 'Vi börjar alltid i Utforska: klicka runt på länderna och kolla in bilderna och mina minnesknep!' },
+    text: SPRAK.t('Vi börjar alltid i Utforska: klicka runt på länderna och kolla in bilderna och mina minnesknep!') },
   { el: () => document.querySelector('.info-panel'),
     bild: 'assets/jonas/kul.webp',
     plats: (r, jw) => ({ left: r.left - jw - 16, bottom: 0,
       bubbLeft: Math.max(16, r.left - jw - 452), svans: 'hoger' }),
-    text: 'Klicka på ett land, så dyker det upp här! Du får se vad landet föreställer och ett minnesknep som kopplar bilden till landets namn.' },
+    text: SPRAK.t('Klicka på ett land, så dyker det upp här! Du får se vad landet föreställer och ett minnesknep som kopplar bilden till landets namn.') },
   { el: () => document.querySelector('.mode-btn[data-mode="bildquiz"]'),
     bild: 'assets/jonas/pekar.webp', plats: underKnappen,
-    text: 'Bildquiz är perfekt att börja träna med — jag frågar efter länderna medan bilderna fortfarande syns.' },
+    text: SPRAK.t('Bildquiz är perfekt att börja träna med — jag frågar efter länderna medan bilderna fortfarande syns.') },
   { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
     bild: 'assets/jonas/stark.webp', plats: underKnappen,
-    text: 'Klassiskt Quiz är den riktiga utmaningen: inga bilder! Minst 80 % ger en stämpel i Jorden runt-resan — och 100 % ger ett diplom!' },
-  { el: () => document.getElementById('back-btn'),
+    text: SPRAK.t('Klassiskt Quiz är den riktiga utmaningen: inga bilder! Minst 80 % ger en stämpel i Jorden runt-resan — och 100 % ger ett diplom!') },
+  // bara svenska sajten (texten översätts inte) och där huvudstäderna finns
+  { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
+    om: () => HUVUDSTAD.size > 0 && aktivSlug !== 'usa',
+    bild: 'assets/jonas/kul.webp', plats: underKnappen,
+    text: 'Du kan också välja Huvudstäder! I Utforska upptäcker du städerna. I Bildquiz säger jag en huvudstad och du klickar på den vita cirkeln där staden ligger, och i Klassiskt Quiz klickar du på landet. Min minnesregel för huvudstaden finns som ledtråd!' },
+  // Flaggor: bara svenska sajten, inte bland delstaterna. Pekar på
+  // quizknappen som steget före: texten handlar mest om quizen (Utforskas
+  // Flaggor-knapp visar bara tavlan att bläddra i). "Eller" svarar på
+  // huvudstädernas steg ovan; utan det (huvudstäderna inte släppta,
+  // sprak.js SLAPPT) står flaggorna på egna ben.
+  { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
+    om: () => SPRAK.lang === 'sv' && aktivSlug !== 'usa',
+    bild: 'assets/jonas/pekar.webp', plats: underKnappen,
+    text: (SPRAK.slappt('huvudstader') ? 'Eller välj Flaggor: då' : 'Du kan också välja Flaggor! Då')
+      + ' lägger jag ut flaggorna på en tavla, säger ett land och du klickar på rätt flagga. Fastnar du får du se min minnesbild för flaggan! I Utforska kan du bläddra bland flaggorna i lugn och ro.' },
+  { el: () => document.getElementById('back-btn'), om: () => !SPRAK.startRegion,
     bild: 'assets/jonas/upp.webp', spegel: true, plats: underKnappen,
-    text: 'Pilen tar dig tillbaka till jordgloben när du vill välja något annat.' },
-  { stor: true, bild: 'assets/jonas/masken.webp', knapp: 'Nu kör vi!',
-    text: 'Kör hårt!' },
+    text: SPRAK.t('Pilen tar dig tillbaka till jordgloben när du vill välja något annat.') },
+  { stor: true, bild: 'assets/jonas/masken.webp', knapp: SPRAK.t('Nu kör vi!'),
+    text: SPRAK.t('Kör hårt!') },
 ];
 
 let aktivTour = TOUR;
@@ -3767,7 +5310,15 @@ function visaTourSteg() {
   introBubbla.style.maxWidth = '';
   if (s.bild) introJonas.src = s.bild;
   introText.textContent = s.text;
-  introNasta.textContent = s.knapp || 'Nästa';
+  introNasta.textContent = s.knapp || SPRAK.t('Nästa');
+  // notis med länk (FLAGG_TIPS): länken är huvudknappen och får fokus
+  introOverlay.classList.toggle('lank', !!s.lank);
+  introLank.hidden = !s.lank;
+  if (s.lank) {
+    introLank.textContent = s.lank.text;
+    introLank.href = s.lank.href;
+    introLank.focus({ preventScroll: true });
+  }
   if (s.el) {
     const mal = s.el();
     visaHal(mal);
@@ -3834,6 +5385,9 @@ function visaTourSteg() {
 }
 
 function startaTour(lista, nyckel, vidSlut) {
+  // steg med om() visas bara när villkoret gäller (tillbakapilen finns inte
+  // på en sida utan startsida)
+  lista = lista.filter(s => !s.om || s.om());
   aktivTour = lista; tourNyckel = nyckel; tourSlut = vidSlut; tourSteg = 0;
   lista.forEach(s => { if (s.bild) new Image().src = s.bild; });   // värm cachen
   introOverlay.style.display = '';
@@ -3852,6 +5406,8 @@ function nastaSteg() {
     localStorage.setItem(tourNyckel, '1');
     // hela rundturen visar redan feedbackknappen — då behövs ingen notis sen
     if (tourNyckel === 'rundtur-klar') localStorage.setItem('feedback-tips-klar', '1');
+    // spelgenomgången berättar om flaggorna — då behövs ingen flaggnotis
+    if (tourNyckel === 'speltur-klar' && SPRAK.lang === 'sv') localStorage.setItem('flagg-tips-klar', '1');
     snurrLas = false;
     if (tourSlut) tourSlut();
     else introOverlay.style.display = 'none';
@@ -3875,6 +5431,8 @@ function spelTourVidBehov() {
 }
 
 introNasta.addEventListener('click', nastaSteg);
+// länken i en notis (flaggalleriet): notisen är sedd, sen går länken dit
+introLank.addEventListener('click', () => localStorage.setItem(tourNyckel, '1'));
 introHoppa.addEventListener('click', () => {
   localStorage.setItem(tourNyckel, '1');
   introOverlay.style.display = 'none';
@@ -3928,6 +5486,7 @@ function spelaVideo(delar, start, startSek) {
 // startSek: tränar man en DEL av världsdelen hoppar filmen till den delens
 // avsnitt i stället för att börja om från början
 function oppnaVideo(delar, start, startSek) {
+  window.flaggblixt?.stang();   // videon läser upp länder: ingen Flaggblixt-mikrofon samtidigt
   start = Math.min(Math.max(start || 0, 0), delar.length - 1);
   videoDelar.innerHTML = '';
   videoDelar.style.display = delar.length > 1 ? 'flex' : 'none';
@@ -3952,16 +5511,53 @@ function regionVideo(slug) {
     `.start-knappar .knapp[href*="region=${slug}"] .knapp-video`);
   return knapp ? knapp.dataset.video : null;
 }
+// Jonas egna filmer för ett val i växlarna (Länder/Huvudstäder/Flaggor):
+// finns en för världsdelen spelar ▶ den i stället för världsdelens film så
+// länge valet gäller. Valen finns bara på svenska sajten (därför vanlig
+// svenska i titlarna, inte SPRAK.t).
+const VAL_VIDEO = {
+  huvudstad: { sydamerika: 'XXEq3nzAEWc' },
+  flagga: { sydamerika: '5i5bADJikwY' },
+};
+const VAL_VIDEO_TITEL = {
+  huvudstad: 'Se videon om världsdelens huvudstäder',
+  flagga: 'Se videon om världsdelens flaggor',
+};
+// det aktiva valet ('land' | 'huvudstad' | 'flagga'): det Utforska visar i
+// Utforska (utforskVal), rundans läge i quizen (fragaLage)
+function videoVal() {
+  return currentMode === 'explore' ? utforskVal() : fragaLage();
+}
 const spelVideoKnapp = document.getElementById('spel-video');
+const spelVideoTitel = spelVideoKnapp.title;
 function visaSpelVideo(slug) {
-  const video = slug ? regionVideo(slug) : null;
+  spelVideoKnapp.dataset.slug = slug || '';
+  uppdateraSpelVideo();
+}
+// ▶ efter valet: anropas när världsdelen, läget eller valet byts. Alla
+// vägar dit går genom uppdateraOrdval och uppdateraHuvudstadslage (båda
+// anropar hit sist): Utforskas växel (även Länder ⇄ Flaggor, där passet
+// står kvar), quizens växel (startSeterra), switchMode, en ny region
+// (visaSpelVideo) och tillbakaTillStart.
+function uppdateraSpelVideo() {
+  const slug = spelVideoKnapp.dataset.slug;
+  const val = slug ? videoVal() : 'land';
+  const egen = (slug && VAL_VIDEO[val] && VAL_VIDEO[val][slug]) || '';
+  const video = egen || (slug ? regionVideo(slug) : null);
   spelVideoKnapp.style.display = video ? '' : 'none';
   spelVideoKnapp.dataset.video = video || '';
+  spelVideoKnapp.dataset.val = egen ? val : '';
+  // en film utan egen titel i VAL_VIDEO_TITEL får världsdelens titel, inte
+  // "undefined" (tabellerna ska hållas i takt, men en miss syns inte då)
+  spelVideoKnapp.title = (egen && VAL_VIDEO_TITEL[val]) || spelVideoTitel;
 }
 spelVideoKnapp.addEventListener('click', () => {
   if (!spelVideoKnapp.dataset.video) return;
+  // en egen film för valet börjar från början (delarna och starttiderna
+  // gäller världsdelens film)
+  const egen = !!spelVideoKnapp.dataset.val;
   oppnaVideo(spelVideoKnapp.dataset.video.split(','),
-    +spelVideoKnapp.dataset.videodel || 0, +spelVideoKnapp.dataset.videostart || 0);
+    egen ? 0 : +spelVideoKnapp.dataset.videodel || 0, egen ? 0 : +spelVideoKnapp.dataset.videostart || 0);
 });
 document.getElementById('spel-hjalp').addEventListener('click', () => {
   startaTour(SPEL_TOUR, 'speltur-klar', null);
@@ -3970,6 +5566,8 @@ document.getElementById('video-stang').addEventListener('click', stangVideo);
 videoModal.addEventListener('click', e => { if (e.target === videoModal) stangVideo(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  // en ensam notis (flaggnyheten m.fl.) stängs som med sin knapp
+  if (introOverlay.style.display !== 'none' && aktivTour.length === 1) nastaSteg();
   if (videoModal.style.display !== 'none') stangVideo();
   const rm = document.getElementById('resa-modal');
   if (rm && rm.style.display !== 'none') rm.style.display = 'none';
@@ -4014,7 +5612,7 @@ document.getElementById('feedback-form').addEventListener('submit', async e => {
         namn: document.getElementById('feedback-namn').value.trim() || '(inget namn)',
         epost: document.getElementById('feedback-epost').value.trim() || '(ingen e-post)',
         meddelande: medd,
-        _subject: 'Feedback från Jonas geografi',
+        _subject: 'Feedback från ' + SPRAK.varumarke,
         _template: 'table',
       }),
     });
@@ -4035,6 +5633,7 @@ document.getElementById('feedback-form').addEventListener('submit', async e => {
 
 function showGame() {
   document.body.classList.remove('startlage');   // markupens default är startläge
+  huvudstadDirty();
   fallIhopRattigheter();
   document.querySelector('header').style.display = '';
   document.getElementById('region-selector').style.display = 'none';
@@ -4048,12 +5647,23 @@ function showGame() {
     if (header) document.documentElement.style.setProperty('--mobile-header-h', header.offsetHeight + 'px');
   });
 }
+// …och följer sidhuvudet sedan: det blir högre när ▶ och 🧩 kommer fram
+// (startRegion, efter mätningen ovan: panelen slutade 4 px under skärmen)
+// och mäts aldrig ovan när man kommer från startsidan (gaTillRegion)
+if (window.ResizeObserver) {
+  const header = document.querySelector('header');
+  if (header) new ResizeObserver(() => {
+    if (header.offsetHeight) document.documentElement.style.setProperty('--mobile-header-h', header.offsetHeight + 'px');
+  }).observe(header, { box: 'border-box' });
+}
 
 // litet API för tester och felsökning — INTE i produktion: med klick()
 // och target i konsolen kunde vem som helst skripta ett perfekt quiz
 // på sekunder och toppa listorna med omöjliga tider
+// (den engelska sidans riktiga adress öppnar det inte ens med ?debug: ny,
+// publik topplista)
 if (/^(127\.|localhost)/.test(location.hostname) ||
-    new URLSearchParams(location.search).has('debug')) {
+    (new URLSearchParams(location.search).has('debug') && (SPRAK.lang === 'sv' || SPRAK.dev))) {
   window.spel = {
     get map() { return map; },
     get countries() { return COUNTRIES; },
@@ -4080,8 +5690,9 @@ const utmUrl = id => location.origin + location.pathname + '?utmaning=' + id;
 const utmTid = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 const utmRegionNamn = slug => RESA_NAMN[slug] || slug;
 const utmDelText = (namn, d, id) =>
-  `${visningsNamn(namn)} utmanar dig i Jonas geografi! ${utmRegionNamn(d.slug)}: ` +
-  `${d.score} % på ${utmTid(d.time)} — kan du slå det? ${utmUrl(id)}`;
+  SPRAK.t('{namn} utmanar dig i {sajt}! {region}: {p} % på {tid} — kan du slå det? {url}', {
+    namn: visningsNamn(namn), sajt: SPRAK.varumarke, region: utmRegionNamn(d.slug),
+    p: d.score, tid: utmTid(d.time), url: utmUrl(id) });
 
 const utmanaBtn = document.getElementById('utmana-btn');
 const utmSkapaModal = document.getElementById('utmaning-skapa-modal');
@@ -4091,7 +5702,7 @@ function visaUtmanaKnapp(score) {
   // Delar av en världsdel går inte att utmana på: utmaningslänken bär
   // bara regionens slug, så kompisen skulle få hela världsdelen.
   utmanaBtn.style.display =
-    (firebaseDB && !bildlage && !seterraIsRetry && !aktivUtmaning && !aktivDel && seterraTotal)
+    (firebaseDB && !bildlage && !huvudstadslage && !flagglage && !seterraIsRetry && !aktivUtmaning && !aktivDel && seterraTotal)
       ? '' : 'none';
   utmanaBtn.dataset.score = score;
 }
@@ -4101,7 +5712,8 @@ utmanaBtn.addEventListener('click', () => {
   document.getElementById('utm-skapa-klar').style.display = 'none';
   document.getElementById('utm-skapa-status').textContent = '';
   document.getElementById('utm-skapa-detalj').textContent =
-    `${utmRegionNamn(aktivSlug)} — du fick ${utmanaBtn.dataset.score} % på ${utmTid(seterraElapsed)}`;
+    SPRAK.t('{region} — du fick {p} % på {tid}', { region: utmRegionNamn(aktivSlug),
+      p: utmanaBtn.dataset.score, tid: utmTid(seterraElapsed) });
   const namn = document.getElementById('utm-skapa-namn');
   namn.value = localStorage.getItem(UTM_NAMN_KEY) || '';
   utmSkapaModal.style.display = 'flex';
@@ -4121,7 +5733,7 @@ document.getElementById('utm-skapa-btn').addEventListener('click', async () => {
   const namn = namnEl.value.trim();
   if (!namn) { namnEl.focus(); return; }
   if (olampligtNamn(namn)) {
-    document.getElementById('utm-skapa-status').textContent = 'Välj ett annat namn 🙂';
+    document.getElementById('utm-skapa-status').textContent = SPRAK.t('Välj ett annat namn 🙂');
     namnNekad(namnEl);
     return;
   }
@@ -4133,7 +5745,7 @@ document.getElementById('utm-skapa-btn').addEventListener('click', async () => {
   };
   if (isWorldTest) post.lander = COUNTRIES.map(c => c.gid).join(',');
   const status = document.getElementById('utm-skapa-status');
-  status.textContent = 'Skapar länken …';
+  status.textContent = SPRAK.t('Skapar länken …');
   try {
     const ref = await firebaseDB.ref('utmaningar').push(post);
     window.kakSpara?.('utmaning_skapad', { region: post.slug, antal: post.antal });
@@ -4147,7 +5759,7 @@ document.getElementById('utm-skapa-btn').addEventListener('click', async () => {
       kopieraUtmLank();
     };
   } catch (e) {
-    status.textContent = 'Kunde inte skapa länken — kolla nätet och prova igen.';
+    status.textContent = SPRAK.t('Kunde inte skapa länken — kolla nätet och prova igen.');
   }
 });
 function kopieraUtmLank() {
@@ -4156,8 +5768,8 @@ function kopieraUtmLank() {
   (navigator.clipboard ? navigator.clipboard.writeText(inp.value)
                        : Promise.reject()).catch(() => document.execCommand('copy'));
   const k = document.getElementById('utm-kopiera');
-  k.textContent = 'Kopierad!';
-  setTimeout(() => { k.textContent = 'Kopiera länken'; }, 1600);
+  k.textContent = SPRAK.t('Kopierad!');
+  setTimeout(() => { k.textContent = SPRAK.t('Kopiera länken'); }, 1600);
 }
 document.getElementById('utm-kopiera').addEventListener('click', kopieraUtmLank);
 
@@ -4171,11 +5783,11 @@ async function forberedUtmaning(id) {
     catch (e) { /* nätfel → samma felruta som saknad utmaning */ }
   }
   const modal = document.getElementById('utmaning-anta-modal');
-  if (!data || !RESA_NAMN[data.slug]) {
-    startLage();
-    document.getElementById('utm-anta-rubrik').textContent = 'Hoppsan!';
+  if (!data || !RESA_NAMN[data.slug] || !SPRAK.tillat(data.slug)) {
+    if (SPRAK.startRegion) await startRegion(SPRAK.startRegion); else startLage();
+    document.getElementById('utm-anta-rubrik').textContent = SPRAK.t('Hoppsan!');
     document.getElementById('utm-anta-text').textContent =
-      'Utmaningen kunde inte hittas — länken kan vara trasig eller nätet nere.';
+      SPRAK.t('Utmaningen kunde inte hittas — länken kan vara trasig eller nätet nere.');
     document.getElementById('utm-anta-form').style.display = 'none';
     document.getElementById('utm-anta-felknappar').style.display = '';
     modal.style.display = 'flex';
@@ -4193,11 +5805,12 @@ async function forberedUtmaning(id) {
   } else {
     await startRegion(data.slug);
   }
-  document.getElementById('utm-anta-rubrik').textContent = '⚔️ Utmaning!';
+  document.getElementById('utm-anta-rubrik').textContent = SPRAK.t('⚔️ Utmaning!');
   document.getElementById('utm-anta-text').innerHTML =
-    `<b>${escHtml(visningsNamn(data.namn))}</b> utmanar dig på <b>${escHtml(utmRegionNamn(data.slug))}</b>` +
-    (data.slug === 'world' ? ` med <b>${data.antal} länder</b>` : '') +
-    `!<br>Resultatet att slå: <b>${data.score} %</b> på <b>${utmTid(data.time)}</b>.`;
+    SPRAK.t('<b>{namn}</b> utmanar dig på <b>{region}</b>{med}!<br>Resultatet att slå: <b>{p} %</b> på <b>{tid}</b>.', {
+      namn: escHtml(visningsNamn(data.namn)), region: escHtml(utmRegionNamn(data.slug)),
+      med: data.slug === 'world' ? SPRAK.t(' med <b>{n} länder</b>', { n: data.antal }) : '',
+      p: data.score, tid: utmTid(data.time) });
   const namn = document.getElementById('utm-anta-namn');
   namn.value = localStorage.getItem(UTM_NAMN_KEY) || '';
   document.getElementById('utm-anta-form').style.display = '';
@@ -4225,7 +5838,7 @@ document.getElementById('utm-anta-stang').addEventListener('click', utmAntaNej);
 
 async function sparaUtmaningsResultat(score) {
   const u = aktivUtmaning;
-  const entry = { name: u.namn || 'Jag', score, time: seterraElapsed,
+  const entry = { name: u.namn || SPRAK.t('Jag'), score, time: seterraElapsed,
                   wrong: seterraWrong, date: Date.now() };
   // samma fuskspärr som topplistorna: under 5 sekunder sparas aldrig
   if (firebaseDB && seterraTotal && entry.time >= 5) {
@@ -4238,7 +5851,7 @@ async function sparaUtmaningsResultat(score) {
 async function visaDuellLista(egen) {
   const u = aktivUtmaning;
   const el = document.getElementById('highscore-list');
-  el.innerHTML = '<div class="hs-empty">Hämtar duellen …</div>';
+  el.innerHTML = `<div class="hs-empty">${SPRAK.t('Hämtar duellen …')}</div>`;
   const alla = [{ name: u.data.namn + ' 👑', score: u.data.score,
                   time: u.data.time, date: u.data.date }];
   if (firebaseDB) {
@@ -4253,7 +5866,7 @@ async function visaDuellLista(egen) {
     if (!f || e.score > f.score || (e.score === f.score && e.time < f.time)) basta.set(e.name, e);
   }
   const lista = [...basta.values()].sort((a, b) => b.score - a.score || a.time - b.time);
-  el.innerHTML = hsTabellHtml(lista, egen, '⚔️ Duellen hittills');
+  el.innerHTML = hsTabellHtml(lista, egen, SPRAK.t('⚔️ Duellen hittills'));
 }
 document.getElementById('utm-vidare-btn').addEventListener('click', async () => {
   const u = aktivUtmaning;
@@ -4264,8 +5877,8 @@ document.getElementById('utm-vidare-btn').addEventListener('click', async () => 
   }
   try { await navigator.clipboard.writeText(utmUrl(u.id)); } catch (e) {}
   const b = document.getElementById('utm-vidare-btn');
-  b.textContent = 'Länken kopierad! 📋';
-  setTimeout(() => { b.textContent = 'Skicka utmaningen vidare 📨'; }, 1800);
+  b.textContent = SPRAK.t('Länken kopierad! 📋');
+  setTimeout(() => { b.textContent = SPRAK.t('Skicka utmaningen vidare 📨'); }, 1800);
 });
 
 // ══════════════════════
@@ -4325,14 +5938,26 @@ if ('serviceWorker' in navigator) {
 
 (async () => {
   const params = new URLSearchParams(window.location.search);
-  const region = params.get('region');
+  let region = params.get('region');
   const utmaningId = params.get('utmaning');
+  // en sida med bara en region (engelska USA) har ingen startsida: den går
+  // direkt in i regionen, och andra regioner finns inte där
+  if (SPRAK.startRegion && !utmaningId && (!region || !SPRAK.tillat(region))) region = SPRAK.startRegion;
+  // en region som inte är släppt här (USA på svenska sajten, sprak.js
+  // SLAPPT): startsidan i stället, och adressen städas (?region, ?del)
+  if (region && !SPRAK.tillat(region)) {
+    region = null;
+    const u = new URL(location.href);
+    u.searchParams.delete('region');
+    u.searchParams.delete('del');
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
 
   if (region || utmaningId) showGame(); else visaStartSkal();
   const loadTxt = document.getElementById('spel-load-txt');
   if (region || utmaningId) {
     document.getElementById('spel-load').style.display = '';   // dold i markupen numera
-    loadTxt.textContent = 'Startar …';
+    loadTxt.textContent = SPRAK.t('Startar …');
   }
   // Bara klickytorna behövs innan spelet drar igång — kartrutorna strömmar
   // på begäran (regionens rutor är en handfull). Hela arkivet förladdas
@@ -4348,8 +5973,8 @@ if ('serviceWorker' in navigator) {
     } catch { return false; }
   })();
   const visaWebglBesked = () => {
-    const txt = 'Din webbläsare klarar tyvärr inte 3D-globen 😢 Prova att ' +
-      'uppdatera webbläsaren, stänga av batterisparläge eller byta enhet.';
+    const txt = SPRAK.t('Din webbläsare klarar tyvärr inte 3D-globen 😢 Prova att ' +
+      'uppdatera webbläsaren, stänga av batterisparläge eller byta enhet.');
     clearInterval(laddTipsTimer);
     const info = document.getElementById('ladd-info');
     if (info) info.textContent = txt;
@@ -4358,7 +5983,7 @@ if ('serviceWorker' in navigator) {
   };
   if (!webglStods) { visaWebglBesked(); return; }
   try {
-    await Promise.all([loadRegions(), loadMarkers()]);
+    await Promise.all([loadRegions(), loadMarkers().then(loadHuvudstader)]);
     if (region || utmaningId) {
       startaForladdning();               // direktlänk in i spelet = engagerad
     } else {
@@ -4378,7 +6003,8 @@ if ('serviceWorker' in navigator) {
   } catch (e) {
     // fastna ALDRIG tyst på "Startar …" — visa vad som gick fel
     if (/webgl/i.test(String(e && e.message))) { visaWebglBesked(); return; }
-    loadTxt.textContent = 'Kunde inte ladda kartdata — prova att ladda om sidan. [' + ((e && e.message) || e) + ']';
+    loadTxt.textContent = SPRAK.t('Kunde inte ladda kartdata — prova att ladda om sidan. [{fel}]',
+      { fel: (e && e.message) || e });
     throw e;
   }
   document.getElementById('spel-load').style.display = 'none';
@@ -4388,7 +6014,7 @@ if ('serviceWorker' in navigator) {
     await forberedUtmaning(utmaningId);   // ingen rundtur — kompisen vill duellera
   } else if (region === 'world') {
     worldFlow();
-  } else if (WORLD_SLUGS.includes(region)) {
+  } else if (WORLD_SLUGS.includes(region) || region === 'usa') {
     const del = params.get('del');
     await startRegion(region, false, del);
     const raw = await loadRegionConfig(region);

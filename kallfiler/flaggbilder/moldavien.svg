@@ -1,0 +1,426 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" xmlns:c2pa="http://c2pa.org/manifest"><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkNmRiMjMxYy02ZGY3LTQyZTUtYjg2Yi0xOGRkZTI2ZGQ2NTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJ8dN6RoRqBY/jTj+Ahj2tUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoxZmZmZmJlZi1hZDM0LTQ4NTgtYjBlYS1jYTI5ZmJiNjg0MzdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoU9bL8X9GrsN8EXcTGyQd8AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg4arV51JNdCbsLlNTAvnotK/lHWjIr++DTwQCDbEEbHSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGMzCHVmYkDktwPjVh1AtlQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRNAAAAAAAAAAAAAAAAAGRoYXNoWCDzkhFLT6k844qRXWkke8IXJkGRIhXTKoa6ZaTWsceflGRuYW1lbmp1bWJmIG1hbmlmZXN0amV4Y2x1c2lvbnOBomVzdGFydBh/Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ2ZGIyMzFjLTZkZjctNDJlNS1iODZiLTE4ZGRlMjZkZDY1MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjcwYzQzZGE5LTE0NjAtNDAyMC1iMTZhLWI5YzJjY2Q2YjY3OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDhqtXnUk10JuwuU1MC+ei0r+UdaMiv74NPBAINsQRsdKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggutpJbgkx1R/0RwBqaq2kuNREP4YiJlFLc1iwLk/YKl6iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggV0nqrW30XQP9AHh906P7GcWf6H1Q+PlgK2S2qgZiPUN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQP6jQyrYgAD2vNLq27GFsPn1TBQPXdSsKVIlm/M42zg53SAi+zqpUTbAhgV4FJxvT0YTUB5VeULlS02HqUC7bEM=</c2pa:manifest></metadata>
+  <!-- Moldavien v2: same layout as Rumanien v3. Three equal vertical bands (~385 px each), read left to right:
+       BLUE   = left half of the Swedish national-team player (x ~363-750)
+       YELLOW = right half of the player (x ~750-1137); the coat-of-arms eagle he PAINTED on the yellow half of his
+                shirt has come alive and bursts out of it, centred on the yellow band (as on the flag)
+       RED    = a red-carpet press wall behind (x 1180-1560) + the red carpet he stands on.
+       He holds the paintbrush in his blue hand and throws both hands up in fright. -->
+  <defs>
+    <!-- right half of the player (local x > 0) is drawn in yellow -->
+    <clipPath id="moldavien-yhalf"><rect x="0" y="-1000" width="700" height="1100"/></clipPath>
+    <!-- wall shadow stops at the ground line -->
+    <clipPath id="moldavien-gclip"><rect x="0" y="0" width="1920" height="893"/></clipPath>
+    <!-- the kit (shirt + shorts + yellow sleeve), global coords: the eagle's own shadow only falls on the fabric -->
+    <clipPath id="moldavien-kitclip">
+      <use href="#moldavien-k-shirt" transform="translate(742 905)"/>
+      <use href="#moldavien-k-shorts" transform="translate(742 905)"/>
+      <path transform="translate(742 905)" d="M 196 -536 Q 340 -570 392 -664 L 308 -664 Q 300 -560 196 -452 Z"/>
+    </clipPath>
+    <clipPath id="moldavien-shieldclip"><path d="M -72 -48 L 72 -48 L 72 34 Q 72 100 0 134 Q -72 100 -72 34 Z"/></clipPath>
+    <!-- drop shadow: flat silhouette, black 20% -->
+    <filter id="moldavien-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feFlood flood-color="#000" flood-opacity="0.2"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+    <!-- tone-on-tone star of the press wall -->
+    <path id="moldavien-star" d="M 0 -17 L 5 -5.5 L 17 -5.2 L 7.8 2.8 L 10.5 14.8 L 0 8.2 L -10.5 14.8 L -7.8 2.8 L -17 -5.2 L -5 -5.5 Z"/>
+
+    <!-- ===== kit shapes (copied from Rumanien), player-local system: split x = 0, ground y = 0 ===== -->
+    <path id="moldavien-k-hair" d="M 634 284 Q 606 204 640 156 L 628 124 L 668 132 Q 694 102 730 96 L 744 66 L 770 94 Q 812 90 846 108 L 884 94 L 878 134 Q 910 166 900 212 Q 884 192 860 190 L 840 172 L 822 194 L 796 176 L 778 198 L 752 184 L 736 206 Q 708 214 702 240 L 698 270 Q 684 262 670 262 Q 650 266 634 284 Z"/>
+    <path id="moldavien-k-shirt" d="M -150 -530 Q 0 -548 150 -530 Q 232 -518 242 -455 L 234 -300 Q 0 -284 -234 -300 L -242 -455 Q -232 -518 -150 -530 Z"/>
+    <path id="moldavien-k-shirtshade" d="M -242 -455 Q -238 -502 -212 -520 L -202 -296 Q -218 -298 -234 -300 Z M 234 -300 Q 218 -298 202 -296 L 212 -520 Q 238 -502 242 -455 Z M -234 -320 Q 0 -304 234 -320 L 234 -300 Q 0 -284 -234 -300 Z"/>
+    <path id="moldavien-k-collar" d="M -54 -538 Q 0 -462 54 -538 L 38 -540 Q 0 -486 -38 -540 Z"/>
+    <path id="moldavien-k-shorts" d="M -236 -324 L 236 -324 L 252 -198 Q 182 -182 108 -190 L 14 -258 Q 0 -266 -14 -258 L -108 -190 Q -182 -182 -252 -198 Z"/>
+    <path id="moldavien-k-shortsshade" d="M -5 -306 L 5 -306 L 14 -258 L 108 -190 Q 96 -189 84 -189 L 0 -242 L -84 -189 Q -96 -189 -108 -190 L -14 -258 Z M -248 -218 Q -180 -204 -124 -208 L -108 -190 Q -182 -182 -252 -198 Z M 248 -218 Q 180 -204 124 -208 L 108 -190 Q 182 -182 252 -198 Z"/>
+    <!-- raised arms (sleeve), used for blue (left) and mirrored for yellow (right) -->
+    <path id="moldavien-k-arm" d="M -196 -494 Q -336 -528 -350 -664"/>
+    <!-- football boot (boot-local: sole on y 0, toe to the right) -->
+    <g id="moldavien-boot">
+      <path d="M -52 -16 Q -52 -52 -30 -52 L 20 -52 Q 72 -47 74 -14 Q 74 0 56 0 L -36 0 Q -52 0 -52 -16 Z" fill="#22252f"/>
+      <rect x="-36" y="-2" width="13" height="8" rx="2" fill="#7d8290"/>
+      <rect x="34" y="-2" width="13" height="8" rx="2" fill="#7d8290"/>
+      <path d="M -30 -42 L 4 -42" stroke="#fff" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/>
+    </g>
+
+    <!-- ===== eagle wing (viewer's left), raised upright and narrow like on the real arms; the right wing is its mirror ===== -->
+    <g id="moldavien-wing">
+      <!-- flight feathers hanging down the outer side -->
+      <path d="M -193 -196.5 L -198.5 -23.5 Q -199 -6.5 -182 -6 Q -165 -5.5 -164.5 -22.5 L -159 -195.5 Z" fill="#7f5a37"/><path d="M -178.4 -120 L -181.4 -25" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -173 -176.2 L -174.8 18.8 Q -175 35.8 -158 36 Q -141 36.2 -140.8 19.2 L -139 -175.8 Z" fill="#8a623c"/><path d="M -156.8 -91.2 L -157.8 14.8" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -151 -155.8 L -149.2 45.2 Q -149 62.2 -132 62 Q -115 61.8 -115.2 44.8 L -117 -156.2 Z" fill="#7f5a37"/><path d="M -133.2 -68.8 L -132.2 40.2" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -129 -135.5 L -123.5 59.5 Q -123 76.5 -106 76 Q -89 75.5 -89.5 58.5 L -95 -136.5 Z" fill="#8a623c"/><path d="M -109.6 -51.2 L -106.6 54.8" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -106 -115.2 L -96.8 64.8 Q -96 80.8 -80 80 Q -64 79.2 -64.8 63.2 L -74 -116.8 Z" fill="#7f5a37"/><path d="M -86 -37.6 L -81 60.4" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <!-- upper wing: rises from the shoulder to a rounded top -->
+      <path d="M -46 -30 C -64 -140 -94 -240 -116 -296 Q -138 -342 -170 -332 Q -202 -318 -200 -256 L -192 -150 L -60 -40 Z" fill="#96693f"/>
+      <circle cx="-190" cy="-150" r="20" fill="#96693f"/>
+      <circle cx="-164.4" cy="-128.4" r="20" fill="#96693f"/>
+      <circle cx="-138.8" cy="-106.8" r="20" fill="#96693f"/>
+      <circle cx="-113.2" cy="-85.2" r="20" fill="#96693f"/>
+      <circle cx="-87.6" cy="-63.6" r="20" fill="#96693f"/>
+      <circle cx="-62" cy="-42" r="20" fill="#96693f"/>
+      <path d="M -188 -214 Q -176 -200 -164 -214" fill="none" stroke="#4e3420" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <path d="M -162 -196 Q -150 -182 -138 -196" fill="none" stroke="#4e3420" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <path d="M -136 -178 Q -124 -164 -112 -178" fill="none" stroke="#4e3420" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <path d="M -182 -262 Q -170 -248 -158 -262" fill="none" stroke="#4e3420" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <path d="M -156 -244 Q -144 -230 -132 -244" fill="none" stroke="#4e3420" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+      <path d="M -186 -264 Q -188 -306 -160 -318" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity="0.3"/>
+    </g>
+  </defs>
+
+  <!-- ===================== RED PRESS WALL: drop shadow (clipped at the ground line) ===================== -->
+  <g clip-path="url(#moldavien-gclip)"><use href="#moldavien-wall" transform="translate(30 30)" filter="url(#moldavien-shadow)"/></g>
+  <!-- ===================== RED PRESS WALL (the red band) ===================== -->
+  <g id="moldavien-wall">
+    <rect x="1190" y="128" width="380" height="765" fill="#CC092F"/>
+    <rect x="1190" y="128" width="12" height="765" fill="#b0071f"/>
+    <rect x="1558" y="128" width="12" height="765" fill="#b0071f"/>
+    <!-- step-and-repeat pattern: tone-on-tone stars -->
+    <g fill="#b3072a">
+      <use href="#moldavien-star" x="1228" y="196"/>
+      <use href="#moldavien-star" x="1304" y="196"/>
+      <use href="#moldavien-star" x="1380" y="196"/>
+      <use href="#moldavien-star" x="1456" y="196"/>
+      <use href="#moldavien-star" x="1532" y="196"/>
+      <use href="#moldavien-star" x="1266" y="272"/>
+      <use href="#moldavien-star" x="1342" y="272"/>
+      <use href="#moldavien-star" x="1418" y="272"/>
+      <use href="#moldavien-star" x="1494" y="272"/>
+      <use href="#moldavien-star" x="1228" y="348"/>
+      <use href="#moldavien-star" x="1304" y="348"/>
+      <use href="#moldavien-star" x="1380" y="348"/>
+      <use href="#moldavien-star" x="1456" y="348"/>
+      <use href="#moldavien-star" x="1532" y="348"/>
+      <use href="#moldavien-star" x="1266" y="424"/>
+      <use href="#moldavien-star" x="1342" y="424"/>
+      <use href="#moldavien-star" x="1418" y="424"/>
+      <use href="#moldavien-star" x="1494" y="424"/>
+      <use href="#moldavien-star" x="1228" y="500"/>
+      <use href="#moldavien-star" x="1304" y="500"/>
+      <use href="#moldavien-star" x="1380" y="500"/>
+      <use href="#moldavien-star" x="1456" y="500"/>
+      <use href="#moldavien-star" x="1532" y="500"/>
+      <use href="#moldavien-star" x="1266" y="576"/>
+      <use href="#moldavien-star" x="1342" y="576"/>
+      <use href="#moldavien-star" x="1418" y="576"/>
+      <use href="#moldavien-star" x="1494" y="576"/>
+      <use href="#moldavien-star" x="1228" y="652"/>
+      <use href="#moldavien-star" x="1304" y="652"/>
+      <use href="#moldavien-star" x="1380" y="652"/>
+      <use href="#moldavien-star" x="1456" y="652"/>
+      <use href="#moldavien-star" x="1532" y="652"/>
+      <use href="#moldavien-star" x="1266" y="728"/>
+      <use href="#moldavien-star" x="1342" y="728"/>
+      <use href="#moldavien-star" x="1418" y="728"/>
+      <use href="#moldavien-star" x="1494" y="728"/>
+      <use href="#moldavien-star" x="1228" y="804"/>
+      <use href="#moldavien-star" x="1304" y="804"/>
+      <use href="#moldavien-star" x="1380" y="804"/>
+      <use href="#moldavien-star" x="1456" y="804"/>
+      <use href="#moldavien-star" x="1532" y="804"/>
+    </g>
+    <!-- top cap -->
+    <rect x="1176" y="112" width="408" height="30" rx="7" fill="#a0061f"/>
+    <rect x="1186" y="118" width="90" height="6" rx="3" fill="#fff" opacity="0.22"/>
+    <!-- skirting -->
+    <rect x="1184" y="863" width="392" height="30" rx="4" fill="#a0061f"/>
+    <!-- highlight -->
+    <rect x="1214" y="162" width="9" height="150" rx="4.5" fill="#fff" opacity="0.22"/>
+  </g>
+
+  <!-- ===================== RED CARPET (from the player's feet to the wall) ===================== -->
+  <g id="moldavien-carpet">
+    <path d="M 586 934 L 1530 897 L 1530 906 L 586 947 Z" fill="#93061f"/>
+    <path d="M 602 850 L 1518 884 L 1530 897 L 586 934 Z" fill="#CC092F"/>
+    <path d="M 616 864 L 1490 891 L 1490 895 L 612 870 Z" fill="#fff" opacity="0.14"/>
+  </g>
+
+  <!-- ===================== STANCHIONS with velvet rope, in front of the wall ===================== -->
+  <g id="moldavien-posts" transform="translate(10 0)">
+    <path d="M 1250 818 Q 1328 880 1406 812" fill="none" stroke="#5c0a14" stroke-width="11" stroke-linecap="round"/>
+    <ellipse cx="1250" cy="912" rx="23" ry="8" fill="#8a6a2a"/>
+    <rect x="1244" y="814" width="13" height="98" fill="#b98c34"/>
+    <circle cx="1250" cy="810" r="13" fill="#d3a948"/>
+    <rect x="1247" y="828" width="4" height="70" rx="2" fill="#fff" opacity="0.35"/>
+    <ellipse cx="1406" cy="906" rx="23" ry="8" fill="#8a6a2a"/>
+    <rect x="1400" y="808" width="13" height="98" fill="#b98c34"/>
+    <circle cx="1406" cy="804" r="13" fill="#d3a948"/>
+    <rect x="1403" y="822" width="4" height="70" rx="2" fill="#fff" opacity="0.35"/>
+  </g>
+
+  <!-- figure drop shadow (player + eagle) -->
+  <use href="#moldavien-figure" transform="translate(28 28)" filter="url(#moldavien-shadow)"/>
+
+  <g id="moldavien-figure">
+  <!-- ===================== PLAYER (reused from Rumanien): kit split blue | yellow, both hands up in fright.
+       Local system: split line x = 0, ground y = 0; local extent x -387..+387 (raised arms). ===================== -->
+  <g id="moldavien-player" transform="translate(742 905)">
+    <!-- legs: feet planted, splayed (blue sock left, yellow sock right) -->
+    <path d="M -112 -232 L -146 -60" fill="none" stroke="#f3c6a0" stroke-width="64" stroke-linecap="round"/>
+    <path d="M -128 -152 L -149 -46" fill="none" stroke="#0046AE" stroke-width="72" stroke-linecap="butt"/>
+    <path d="M -128 -152 L -131 -137" fill="none" stroke="#00358a" stroke-width="73"/>
+    <use href="#moldavien-boot" transform="translate(-156 0) scale(-1 1)"/>
+    <path d="M 112 -232 L 146 -60" fill="none" stroke="#f3c6a0" stroke-width="64" stroke-linecap="round"/>
+    <path d="M 128 -152 L 149 -46" fill="none" stroke="#FFD200" stroke-width="72" stroke-linecap="butt"/>
+    <path d="M 128 -152 L 131 -137" fill="none" stroke="#e3b400" stroke-width="73"/>
+    <use href="#moldavien-boot" transform="translate(156 0)"/>
+
+    <!-- raised arms (behind the shirt at the shoulders) -->
+    <use href="#moldavien-k-arm" fill="none" stroke="#0046AE" stroke-width="84" stroke-linecap="round"/>
+    <path d="M -350 -664 L -351 -676" fill="none" stroke="#00358a" stroke-width="86" stroke-linecap="round"/>
+    <g transform="scale(-1 1)">
+      <use href="#moldavien-k-arm" fill="none" stroke="#FFD200" stroke-width="84" stroke-linecap="round"/>
+      <path d="M -350 -664 L -351 -676" fill="none" stroke="#e3b400" stroke-width="86" stroke-linecap="round"/>
+    </g>
+    <path d="M 262 -526 Q 312 -526 334 -572" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="10" stroke-linecap="round"/>
+
+    <!-- blue hand holding the paintbrush (wet with the eagle's brown paint) -->
+    <g transform="translate(-354 -712) rotate(-42) scale(0.8)">
+      <rect x="-9" y="-112" width="18" height="150" rx="9" fill="#c07a3e"/>
+      <rect x="1" y="-108" width="6" height="140" rx="3" fill="#9a5b28"/>
+      <path d="M -15 -112 L 15 -112 L 13 -152 L -13 -152 Z" fill="#8f9aab"/>
+      <rect x="-15" y="-130" width="30" height="7" fill="#6f7a8c"/>
+      <rect x="-10" y="-148" width="5" height="32" rx="2.5" fill="#fff" opacity="0.35"/>
+      <path d="M -14 -150 Q -20 -190 0 -222 Q 20 -190 14 -150 Z" fill="#4a3420"/>
+      <path d="M -17 -176 Q -14 -204 0 -222 Q 14 -204 17 -176 Q 10 -170 6 -172 Q 6 -160 0 -160 Q -4 -160 -4 -170 Q -10 -168 -17 -176 Z" fill="#96693f"/>
+      <path d="M -7 -196 Q -4 -208 2 -214" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+    </g>
+    <circle cx="-354" cy="-712" r="40" fill="#f3c6a0"/>
+    <ellipse cx="-336" cy="-722" rx="13" ry="19" fill="#e8b089" transform="rotate(30 -336 -722)"/>
+
+    <!-- yellow hand: open, thrown up in fright -->
+    <g stroke="#f3c6a0" stroke-width="19" stroke-linecap="round" fill="none">
+      <path d="M 340 -728 L 330 -778"/>
+      <path d="M 356 -732 L 356 -786"/>
+      <path d="M 372 -728 L 384 -776"/>
+      <path d="M 384 -716 L 404 -752"/>
+      <path d="M 334 -702 L 308 -722"/>
+    </g>
+    <ellipse cx="356" cy="-708" rx="33" ry="34" fill="#f3c6a0"/>
+    <ellipse cx="358" cy="-702" rx="13" ry="15" fill="#e8b089"/>
+
+    <!-- shorts: blue left / yellow right -->
+    <use href="#moldavien-k-shorts" fill="#0046AE"/>
+    <use href="#moldavien-k-shortsshade" fill="#00358a"/>
+    <g clip-path="url(#moldavien-yhalf)">
+      <use href="#moldavien-k-shorts" fill="#FFD200"/>
+      <use href="#moldavien-k-shortsshade" fill="#e3b400"/>
+    </g>
+
+    <!-- shirt: blue left / yellow right -->
+    <use href="#moldavien-k-shirt" fill="#0046AE"/>
+    <use href="#moldavien-k-shirtshade" fill="#00358a"/>
+    <g clip-path="url(#moldavien-yhalf)">
+      <use href="#moldavien-k-shirt" fill="#FFD200"/>
+      <use href="#moldavien-k-shirtshade" fill="#e3b400"/>
+    </g>
+    <rect x="-190" y="-490" width="16" height="130" rx="8" fill="#fff" opacity="0.22"/>
+
+    <!-- neck + collar -->
+    <path d="M -38 -570 L 44 -570 L 44 -526 Q 3 -484 -38 -526 Z" fill="#e8b089"/>
+    <use href="#moldavien-k-collar" fill="#00358a"/>
+    <g clip-path="url(#moldavien-yhalf)"><use href="#moldavien-k-collar" fill="#e3b400"/></g>
+
+    <!-- head (Rumanien head), tilted slightly away from the eagle -->
+    <g transform="rotate(-4 10 -560)">
+      <g transform="translate(10 -668) scale(1.06) translate(-748 -236)">
+        <ellipse cx="748" cy="236" rx="124" ry="120" fill="#f3c6a0"/>
+        <use href="#moldavien-k-hair" fill="#0046AE"/>
+      </g>
+      <g clip-path="url(#moldavien-yhalf)"><g transform="translate(10 -668) scale(1.06) translate(-748 -236)"><use href="#moldavien-k-hair" fill="#FFD200"/></g></g>
+      <g transform="translate(10 -668) scale(1.06) translate(-748 -236)">
+        <!-- ear -->
+        <ellipse cx="654" cy="262" rx="24" ry="32" fill="#f3c6a0"/>
+        <ellipse cx="656" cy="264" rx="11" ry="18" fill="#e3a47e"/>
+        <!-- hair highlights -->
+        <ellipse cx="690" cy="142" rx="30" ry="12" transform="rotate(-25 690 142)" fill="#fff" opacity="0.3"/>
+        <ellipse cx="800" cy="128" rx="26" ry="9" transform="rotate(10 800 128)" fill="#fff" opacity="0.35"/>
+        <!-- scared face, eyes down on the eagle -->
+        <ellipse cx="786" cy="244" rx="22" ry="28" fill="#fff"/>
+        <ellipse cx="846" cy="240" rx="20" ry="27" fill="#fff"/>
+        <circle cx="796" cy="256" r="8" fill="#1d1f2a"/>
+        <circle cx="854" cy="252" r="8" fill="#1d1f2a"/>
+        <circle cx="798" cy="253" r="2.8" fill="#fff"/>
+        <circle cx="856" cy="249" r="2.8" fill="#fff"/>
+        <path d="M 764 208 Q 784 194 806 196" fill="none" stroke="#6b4428" stroke-width="7" stroke-linecap="round"/>
+        <path d="M 832 196 Q 852 194 866 206" fill="none" stroke="#6b4428" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="844" cy="280" rx="10" ry="8" fill="#e8a882"/>
+        <ellipse cx="770" cy="294" rx="20" ry="11" fill="#f29a8c" opacity="0.45"/>
+        <ellipse cx="816" cy="312" rx="17" ry="22" fill="#5b1a1a"/>
+        <path d="M 803 298 Q 816 292 829 298 L 827 303 Q 816 299 805 303 Z" fill="#fff"/>
+        <ellipse cx="816" cy="325" rx="10" ry="6" fill="#e0606a"/>
+        <!-- cold sweat drop -->
+        <path d="M 724 236 Q 712 256 716 264 Q 724 274 732 264 Q 736 256 724 236 Z" fill="#8fd0f5"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- eagle's own small shadow on the shirt: it lifts off the fabric -->
+  <g clip-path="url(#moldavien-kitclip)"><use href="#moldavien-eagle" transform="translate(12 12)" filter="url(#moldavien-shadow)"/></g>
+  <!-- ===================== EAGLE: the Moldovan coat of arms he painted on the yellow half, come alive
+       (brown-gold eagle, red beak + talons, golden cross in the beak, olive branch / sceptre,
+        red-over-blue shield with the golden aurochs head, star, rose and crescent) ===================== -->
+  <g id="moldavien-eagle" transform="translate(865 562) scale(0.47)">
+    <!-- tail fan -->
+    <g>
+      <path d="M -5.7 147.7 L 28.6 244 Q 36.3 265.7 58 258 Q 79.7 250.3 72 228.6 L 37.7 132.3 Z" fill="#7f5a37"/><path d="M 32.8 187.2 L 53.8 246.2" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -37.7 132.3 L -72 228.6 Q -79.7 250.3 -58 258 Q -36.3 265.7 -28.6 244 L 5.7 147.7 Z" fill="#8a623c"/><path d="M -32.8 187.2 L -53.8 246.2" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -12.7 143.4 L 3.9 254.6 Q 7.3 277.4 30 274 Q 52.7 270.6 49.4 247.9 L 32.7 136.6 Z" fill="#7f5a37"/><path d="M 18 193.6 L 28 260.6" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -32.7 136.6 L -49.4 247.9 Q -52.7 270.6 -30 274 Q -7.3 277.4 -3.9 254.6 L 12.7 143.4 Z" fill="#8a623c"/><path d="M -18 193.6 L -28 260.6" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M -23 140 L -23 259 Q -23 282 0 282 Q 23 282 23 259 L 23 140 Z" fill="#7f5a37"/><path d="M 0 196.8 L 0 267.8" stroke="#4e3420" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+    </g>
+    <!-- wet paint: two short drips from the tail tip, ending on the yellow shorts -->
+    <g fill="#7a5230">
+      <path d="M -8 276 Q -9 298 0 304 Q 9 298 8 276 Z"/>
+      <path d="M 26 266 Q 25 282 32 287 Q 39 282 38 266 Z"/>
+    </g>
+    <ellipse cx="-2" cy="292" rx="2.5" ry="5" fill="#fff" opacity="0.35"/>
+    <!-- wings: raised and upright, narrow, like on the arms -->
+    <use href="#moldavien-wing"/>
+    <use href="#moldavien-wing" transform="scale(-1 1)"/>
+
+    <!-- olive branch (viewer's left talon), angled up along the body -->
+    <g>
+      <path d="M -96 222 Q -140 190 -156 130 Q -168 82 -176 40" fill="none" stroke="#6b4a1d" stroke-width="8" stroke-linecap="round"/>
+      <path d="M -123.4 196.2 Q -132.2 182.4 -147.8 187.3 Q -139 201 -123.4 196.2 Z" fill="#5c9e3a"/>
+      <path d="M -123.4 196.2 Q -107.1 195.4 -103.5 179.5 Q -119.8 180.2 -123.4 196.2 Z" fill="#3f7f2d"/>
+      <path d="M -146.2 158.2 Q -155.1 144.5 -170.7 149.4 Q -161.8 163.1 -146.2 158.2 Z" fill="#5c9e3a"/>
+      <path d="M -146.2 158.2 Q -129.9 157.5 -126.3 141.5 Q -142.6 142.3 -146.2 158.2 Z" fill="#3f7f2d"/>
+      <path d="M -162.8 101.7 Q -171.7 88 -187.3 92.8 Q -178.4 106.6 -162.8 101.7 Z" fill="#5c9e3a"/>
+      <path d="M -162.8 101.7 Q -146.5 101 -142.9 85 Q -159.2 85.8 -162.8 101.7 Z" fill="#3f7f2d"/>
+      <path d="M -170.8 65.7 Q -179.7 52 -195.3 56.8 Q -186.4 70.6 -170.8 65.7 Z" fill="#5c9e3a"/>
+      <path d="M -170.8 65.7 Q -154.5 65 -150.9 49 Q -167.2 49.8 -170.8 65.7 Z" fill="#3f7f2d"/>
+      <path d="M -176 40 Q -184.8 26.3 -200.4 31.1 Q -191.6 44.8 -176 40 Z" fill="#5c9e3a"/>
+      <path d="M -176 40 Q -164 28.9 -171.5 14.4 Q -183.5 25.5 -176 40 Z" fill="#3f7f2d"/>
+      <path d="M -176 40 Q -169.1 26.6 -180.2 16.4 Q -187.1 29.8 -176 40 Z" fill="#5c9e3a"/>
+    </g>
+    <!-- golden sceptre (viewer's right talon), angled up along the body -->
+    <g>
+      <path d="M 96 224 L 160 50" stroke="#f4c22b" stroke-width="13" stroke-linecap="round"/>
+      <path d="M 102 222 L 164 54" stroke="#c9940f" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+      <circle cx="94" cy="230" r="10" fill="#f4c22b"/>
+      <circle cx="163" cy="38" r="17" fill="#f4c22b"/>
+      <path d="M 150 48 Q 163 55 176 48" fill="none" stroke="#c9940f" stroke-width="4"/>
+      <path d="M 163 21 L 170 8 L 163 -5 L 156 8 Z" fill="#f4c22b"/>
+      <ellipse cx="157" cy="32" rx="6" ry="4" fill="#fff" opacity="0.45"/>
+    </g>
+
+    <!-- feathered thighs -->
+    <ellipse cx="-56" cy="128" rx="38" ry="44" fill="#7f5a37"/>
+    <ellipse cx="56" cy="128" rx="38" ry="44" fill="#7f5a37"/>
+    <!-- red legs + talons gripping branch and sceptre -->
+    <g fill="none" stroke="#d42a2a" stroke-linecap="round">
+      <path d="M -64 160 L -98 204" stroke-width="20"/>
+      <path d="M 64 160 L 98 204" stroke-width="20"/>
+      <g stroke-width="14">
+        <path d="M -100 206 Q -120 210 -128 226"/>
+        <path d="M -100 208 Q -106 222 -108 236"/>
+        <path d="M -98 208 Q -86 220 -86 234"/>
+        <path d="M 100 206 Q 120 210 128 226"/>
+        <path d="M 100 208 Q 106 222 108 236"/>
+        <path d="M 98 208 Q 86 220 86 234"/>
+      </g>
+    </g>
+    <circle cx="-100" cy="206" r="13" fill="#d42a2a"/>
+    <circle cx="100" cy="206" r="13" fill="#d42a2a"/>
+    <!-- dark claws -->
+    <g fill="#2a1d14">
+      <path d="M -134 224 Q -132 240 -122 242 Q -128 234 -123 228 Z"/>
+      <path d="M -114 234 Q -112 250 -102 248 Q -108 242 -103 236 Z"/>
+      <path d="M -92 232 Q -90 248 -80 244 Q -84 238 -80 232 Z"/>
+      <path d="M 134 224 Q 132 240 122 242 Q 128 234 123 228 Z"/>
+      <path d="M 114 234 Q 112 250 102 248 Q 108 242 103 236 Z"/>
+      <path d="M 92 232 Q 90 248 80 244 Q 84 238 80 232 Z"/>
+    </g>
+
+    <!-- body + neck -->
+    <ellipse cx="0" cy="36" rx="92" ry="128" fill="#96693f"/>
+    <path d="M -92 36 Q -92 -40 -60 -78 L -48 150 Q -80 120 -92 36 Z" fill="#7f5a37" opacity="0.6"/>
+    <path d="M -58 -60 C -66 -130 -70 -172 -56 -204 L 12 -208 C 32 -150 50 -110 58 -60 Z" fill="#96693f"/>
+    <!-- neck ruff -->
+    <g fill="#a2744a">
+      <circle cx="-50" cy="-74" r="18"/><circle cx="-24" cy="-68" r="18"/><circle cx="2" cy="-66" r="18"/>
+      <circle cx="28" cy="-68" r="18"/><circle cx="52" cy="-74" r="18"/>
+    </g>
+
+    <!-- shield on the chest: red over blue, golden aurochs head with star, rose and crescent -->
+    <g>
+      <path d="M -72 -48 L 72 -48 L 72 34 Q 72 100 0 134 Q -72 100 -72 34 Z" fill="none" stroke="#f4c22b" stroke-width="16" stroke-linejoin="round"/>
+      <g clip-path="url(#moldavien-shieldclip)">
+        <rect x="-80" y="-60" width="160" height="102" fill="#CC092F"/>
+        <rect x="-80" y="42" width="160" height="100" fill="#0046AE"/>
+        <path d="M -72 -48 L -40 -48 L -72 0 Z" fill="#fff" opacity="0.18"/>
+      </g>
+      <!-- aurochs head -->
+      <g fill="#f4c22b">
+        <path d="M -18 22 C -46 18 -58 -6 -44 -32 C -42 -10 -30 2 -12 10 Z"/>
+        <path d="M 18 22 C 46 18 58 -6 44 -32 C 42 -10 30 2 12 10 Z"/>
+        <path d="M 0 -27 L 2.1 -19.1 L 9.2 -23.2 L 5.1 -16.1 L 13 -14 L 5.1 -11.9 L 9.2 -4.8 L 2.1 -8.9 L 0 -1 L -2.1 -8.9 L -9.2 -4.8 L -5.1 -11.9 L -13 -14 L -5.1 -16.1 L -9.2 -23.2 L -2.1 -19.1 Z"/>
+        <path d="M -20 24 Q -42 18 -50 30 Q -36 40 -20 34 Z"/>
+        <path d="M 20 24 Q 42 18 50 30 Q 36 40 20 34 Z"/>
+        <path d="M -24 12 Q 0 4 24 12 Q 28 40 18 64 Q 14 94 0 96 Q -14 94 -18 64 Q -28 40 -24 12 Z"/>
+      </g>
+      <g fill="#c9940f">
+        <ellipse cx="0" cy="86" rx="14" ry="10"/>
+        <circle cx="-11" cy="36" r="4"/><circle cx="11" cy="36" r="4"/>
+      </g>
+      <g fill="#7a5a10"><circle cx="-5" cy="86" r="2.6"/><circle cx="5" cy="86" r="2.6"/></g>
+      <!-- rose (left) -->
+      <g fill="#f4c22b">
+        <circle cx="-46" cy="62" r="6"/><circle cx="-39" cy="67" r="6"/><circle cx="-42" cy="75" r="6"/>
+        <circle cx="-50" cy="75" r="6"/><circle cx="-53" cy="67" r="6"/>
+      </g>
+      <circle cx="-46" cy="69" r="4" fill="#c9940f"/>
+      <!-- crescent (right), horns turned outward -->
+      <circle cx="46" cy="70" r="13" fill="#f4c22b"/>
+      <circle cx="52" cy="67" r="11" fill="#0046AE"/>
+    </g>
+
+    <!-- golden cross held upright at its foot in the beak -->
+    <g transform="translate(-92 -186) rotate(-8)">
+      <rect x="-7" y="-126" width="14" height="130" rx="3" fill="#f4c22b"/>
+      <rect x="-29" y="-100" width="58" height="14" rx="3" fill="#f4c22b"/>
+      <rect x="2" y="-122" width="4" height="122" fill="#c9940f" opacity="0.6"/>
+      <rect x="-25" y="-90" width="50" height="4" fill="#c9940f" opacity="0.6"/>
+    </g>
+
+    <!-- head, turned to the left (towards the player) -->
+    <circle cx="-14" cy="-202" r="46" fill="#96693f"/>
+    <path d="M 18 -234 Q 44 -240 54 -220 Q 38 -218 26 -210 Z" fill="#96693f"/>
+    <ellipse cx="-8" cy="-234" rx="18" ry="7" transform="rotate(-15 -8 -234)" fill="#fff" opacity="0.3"/>
+    <!-- red hooked beak -->
+    <path d="M -50 -186 L -92 -182 Q -86 -170 -72 -168 Q -58 -168 -48 -176 Z" fill="#a01a1f"/>
+    <path d="M -46 -214 Q -88 -224 -112 -198 Q -122 -182 -116 -164 Q -112 -156 -108 -166 Q -104 -180 -90 -184 L -48 -188 Z" fill="#d42a2a"/>
+    <!-- angry eye -->
+    <ellipse cx="-34" cy="-208" rx="14" ry="14" fill="#fff"/>
+    <circle cx="-40" cy="-206" r="7.5" fill="#1d1f2a"/>
+    <circle cx="-42" cy="-209" r="2.5" fill="#fff"/>
+    <path d="M -62 -220 L -10 -238 L -8 -228 L -58 -212 Z" fill="#4e3420"/>
+  </g>
+  </g>
+
+  <!-- flying paint splatter from the brush (no shadow) -->
+  <g fill="#96693f">
+    <circle cx="300" cy="120" r="9"/>
+    <circle cx="282" cy="156" r="6"/>
+    <circle cx="318" cy="84" r="6"/>
+    <circle cx="350" cy="72" r="5"/>
+    <path d="M 268 120 Q 260 110 270 104 Q 280 110 268 120 Z"/>
+  </g>
+  <!-- fright lines around the head -->
+  <g stroke="#7d8a9c" stroke-width="8" stroke-linecap="round">
+    <path d="M 604 128 L 580 104"/>
+    <path d="M 588 178 L 556 170"/>
+    <path d="M 646 88 L 636 58"/>
+  </g>
+  <!-- a loose feather shaken off by the living eagle -->
+  <g transform="translate(985 312) rotate(35)">
+    <path d="M 0 -26 Q 13 -8 9 14 Q 4 24 0 28 Q -4 24 -9 14 Q -13 -8 0 -26 Z" fill="#96693f"/>
+    <path d="M 0 -18 L 0 34" stroke="#4e3420" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+    <path d="M -3 -12 Q -7 -2 -6 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.3"/>
+  </g>
+  <!-- flapping motion lines beside the living eagle's wings -->
+  <g stroke="#7d8a9c" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M 1008 470 Q 1020 488 1018 512"/>
+    <path d="M 1022 530 Q 1030 544 1028 562"/>
+  </g>
+</svg>
