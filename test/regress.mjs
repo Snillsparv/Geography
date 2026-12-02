@@ -4845,7 +4845,7 @@ try {
     const ihop = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const alla = [...document.querySelectorAll('.start-knappar .knapp')].map(x => x.getBoundingClientRect());
     return { finns: true, synlig: !k.hidden && r.width > 60 && r.height > 30, text: k.textContent.trim(), href: k.getAttribute('href'),
-      bakgrund: getComputedStyle(k).backgroundImage.includes('gradient'), sist: k === document.querySelector('.start-knappar').lastElementChild,
+      bakgrund: getComputedStyle(k).backgroundImage.includes('svg'), etikett: !!k.querySelector('.etikett'), sist: k === document.querySelector('.start-knappar').lastElementChild,
       medaljer: k.querySelectorAll('.medalj, .medalj-huvudstad, .medalj-flagga').length, video: !!k.querySelector('.knapp-video'),
       varldMedalj: !!document.querySelector('.start-knappar a[href="?region=world"] .medalj'),
       krockHifi: ihop(r, hf), innanfor: alla.every(a => a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= innerHeight) }; })()`;
@@ -4855,18 +4855,21 @@ try {
   await d.p.waitForFunction(`!!document.querySelector('.start-knappar a[href="?region=world"] .medalj')`, null, { timeout: 15000 }).catch(() => {});
   await d.p.waitForTimeout(300);
   const dl = await d.p.evaluate(LAGE);
-  ok('v115: startsidans knapp Alla flaggor: sist bland världsdelarna, mångfärgad, utan medalj och ▶',
-    dl.finns && dl.synlig && dl.text.includes('Alla flaggor') && dl.href === 'flaggor.html' && dl.bakgrund && dl.sist
+  ok('v115: startsidans knapp Alla flaggor: sist bland världsdelarna, med flaggfält och vit etikett, utan medalj och ▶',
+    dl.finns && dl.synlig && dl.text.includes('Alla flaggor') && dl.href === 'flaggor.html' && dl.bakgrund && dl.etikett && dl.sist
       && dl.medaljer === 0 && !dl.video && dl.varldMedalj, JSON.stringify(dl));
   await d.p.click('#flagg-knapp');
   await d.p.waitForURL(/flaggor\.html/, { timeout: 15000 }).catch(() => {});
   ok('v115: Alla flaggor öppnar flaggalleriet', /\/flaggor\.html$/.test(d.p.url()) && jsFel(d.fel).length === 0, d.p.url() + ' ' + jsFel(d.fel).join(' | ').slice(0, 200));
+  await d.p.context().close().catch(() => {});
   // B: storlekarna: ingen krock med high five-gubben, allt ryms
   const mat = [];
   for (const [w, h, mobil] of [[820, 1180, true], [768, 1024, true], [1024, 768, false], [390, 844, true], [360, 640, true], [740, 360, true], [1440, 900, false]]) {
     const s = await ny('/glob.html', { w, h, mobil });
     await s.p.waitForTimeout(1200);
     mat.push({ vy: w + '×' + h, ...(await s.p.evaluate(LAGE)) });
+    // stäng direkt: åtta öppna globsidor samtidigt (programvaru-WebGL) svälter maskinen
+    await s.p.context().close().catch(() => {});
   }
   ok('v115: Alla flaggor krockar inte med high five-gubben och ryms (820 × 1180, 768 × 1024, 1024 × 768, 390 × 844, 360 × 640, 740 × 360, 1440 × 900)',
     mat.every(m => m.finns && m.synlig && !m.krockHifi && m.innanfor), JSON.stringify(mat.map(m => [m.vy, m.synlig, m.krockHifi, m.innanfor])));

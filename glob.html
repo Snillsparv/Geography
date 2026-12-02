@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=115">
+  <link rel="stylesheet" href="style.css?v=116">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=115"></script>
+  <script src="sprak.js?v=116"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -148,9 +148,11 @@
     .k4 { background: #74b9ff; } .k5 { background: #f4a261; } .k6 { background: #b39ddb; }
     .k7 { background: #8ce99a; } .k8 { background: #ffdc32; }
     .k10 { background: #a5c8ff; }
-    /* Alla flaggor: knappen till flaggalleriet, i alla knapparnas färger */
-    .k11 { background: linear-gradient(100deg, #ef7674 0%, #f4a261 20%, #ffd166 40%,
-      #8ce99a 60%, #74b9ff 80%, #b39ddb 100%); }
+    /* Alla flaggor: knappen till flaggalleriet. Bakgrunden är en rad små
+       flaggfält med skarpa kanter (trefärgat med triangel, lodräta ränder,
+       diagonal, cirkel, tvåfärgat), texten på en vit etikett i mitten */
+    .k11 { overflow: hidden; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='48' height='20' fill='%23ef4444'/%3E%3Crect y='20' width='48' height='20' fill='%23fff'/%3E%3Crect y='40' width='48' height='20' fill='%2322c55e'/%3E%3Cpath d='M0 0 L26 30 L0 60Z' fill='%232563eb'/%3E%3Crect x='48' width='16' height='60' fill='%23facc15'/%3E%3Crect x='64' width='16' height='60' fill='%23f97316'/%3E%3Crect x='80' width='16' height='60' fill='%23facc15'/%3E%3Crect x='96' width='48' height='60' fill='%2338bdf8'/%3E%3Cpath d='M96 60 L144 0 L144 60Z' fill='%23a855f7'/%3E%3Crect x='144' width='48' height='60' fill='%23fff'/%3E%3Ccircle cx='168' cy='30' r='13' fill='%23ef4444'/%3E%3Crect x='192' width='48' height='30' fill='%2322c55e'/%3E%3Crect x='192' y='30' width='48' height='30' fill='%23facc15'/%3E%3C/svg%3E") center / cover no-repeat; }
+    .k11 .etikett { background: #fff; padding: 3px 9px; border-radius: 9px; box-shadow: 0 1px 0 #0003; }
     .knapp-video { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px;
       border-radius: 50%; border: 2px solid #fff; background: #e0453a; color: #fff;
       font-size: .72rem; cursor: pointer; padding-left: 3px; box-shadow: 0 2px 6px #000a; }
@@ -1188,7 +1190,7 @@
     <a class="knapp k8" href="?region=world">&#127757; Hela v&auml;rlden</a>
     <!-- flaggalleriet, bara på svenska: glob-spel.js sätter adressen och visar
          knappen där (engelska sajten byggs ur den här filen och ska inte länka dit) -->
-    <a class="knapp k11" id="flagg-knapp" hidden>&#128681; Alla flaggor</a>
+    <a class="knapp k11" id="flagg-knapp" hidden><span class="etikett">&#128681; Alla flaggor</span></a>
   </div>
   <button class="start-hjalp" id="start-hjalp" title="Visa rundturen igen">?</button>
   <div class="start-hifi" id="start-hifi">
@@ -1663,12 +1665,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=115"></script>
-<script src="glob-spel.js?v=115"></script>
+<script src="kakor.js?v=116"></script>
+<script src="glob-spel.js?v=116"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=115"></script>
+<script src="flaggtavla.js?v=116"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=115"></script>
+<script src="flaggblixt.js?v=116"></script>
 
 </body>
 </html>
