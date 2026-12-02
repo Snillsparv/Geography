@@ -16,8 +16,10 @@ Den här mappen skickas inte upp till webbplatsen (`kallfiler/**` står i
   - `land`: landets namn i spelet.
   - `bild`: sökvägen till webp-bilden. Byt `assets/flaggbilder/` mot
     `kallfiler/flaggbilder/` och `.webp` mot `.svg` för att få källfilen.
-  - `text`: Jonas egen minnesregel, ordagrant. Ord i VERSALER är ljudlånen
-    som pekar på landets namn.
+  - `text`: Jonas egen minnesregel. Ord i VERSALER är ljudlånen som pekar på
+    landets namn. Fem länder har ingen text än (`null`): Franska Guyana, Indien,
+    Japan, Kanada och Nigeria. I Kubas text är en anteckning till illustratören
+    borttagen.
   - `h`: en hash av bildens innehåll. Spelet lägger den på bildens adress så att
     webbläsaren hämtar en ny bild bara när bilden ändrats.
   - `not` (1 land): en rad till under texten. Nordirland säger att landet

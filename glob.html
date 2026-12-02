@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=113">
+  <link rel="stylesheet" href="style.css?v=114">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=113"></script>
+  <script src="sprak.js?v=114"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -819,6 +819,12 @@
     body.flaggtavla #seterra-game .seterra-progress,
     body.flaggtavla #seterra-game .seterra-progress-label { display: none; }
     body.flaggtavla #seterra-game .seterra-target { position: sticky; top: 0; z-index: 3; }
+    /* Mobilen på tvären: panelen syns bara 20-130 px, och en fäst
+       fråga täckte då allt som skrollade fram (svaret, Topplista, Flaggblixt).
+       Där skrollar frågan med; uppdraget står också i sidhuvudet. */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body.flaggtavla #seterra-game .seterra-target { position: static; }
+    }
     body.flaggtavla #seterra-game .seterra-target .hint-knappar { margin-top: 10px; }
     body.flaggtavla #seterra-game .seterra-target .hint-btn { padding: 6px 15px; font-size: .84rem; }
     @media (min-width: 901px) {
@@ -1607,12 +1613,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=113"></script>
-<script src="glob-spel.js?v=113"></script>
+<script src="kakor.js?v=114"></script>
+<script src="glob-spel.js?v=114"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=113"></script>
+<script src="flaggtavla.js?v=114"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=113"></script>
+<script src="flaggblixt.js?v=114"></script>
 
 </body>
 </html>

@@ -4117,6 +4117,62 @@ try {
   ok('namnvakten känner igen adresser och trick', false, String(e).slice(0, 140));
 }
 
+// ── v114: flaggquizen på mobilen på tvären ──
+// Panelen syns där bara 20-130 px, och den fästa frågan (54 px, på bred
+// skärm 115 px) täckte allt som skrollade fram: Flaggblixt och Topplista
+// gick inte att trycka på och Jonas minnestext syntes aldrig. På tvären
+// (lägre än 500 px) skrollar frågan nu med panelen; på höjden står den kvar.
+try {
+  const INIT = `localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('quiz-fraga','flagga'); localStorage.setItem('utforska-fraga','land')`;
+  const klar = "document.getElementById('spel-load').style.display === 'none' && !!aktivSlug && aktivSlug === 'sydamerika'";
+  const tavlaKlar = "!!seterraTarget && document.body.classList.contains('flaggtavla') && !!document.querySelector('#flaggtavla .tavla-ruta')";
+  // stega panelen genom alla skrollägen: kan knapparna nås, och hur mycket
+  // av minnestexten syns som mest?
+  const SVEP = `(() => {
+    const pc = document.querySelector('.info-panel-content');
+    const traff = id => { const e = document.getElementById(id); if (!e) return false;
+      const r = e.getBoundingClientRect(); if (!r.height) return false;
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return document.elementFromPoint(x, y)?.closest('#' + id) != null; };
+    const ut = { fast: getComputedStyle(document.querySelector('#seterra-game .seterra-target')).position,
+      blixt: 0, topplista: 0, text: 0 };
+    for (let s = 0; s <= pc.scrollHeight; s += 2) {
+      pc.scrollTop = s;
+      if (traff('blixt-quiz-knapp')) ut.blixt++;
+      if (traff('topplista-knapp')) ut.topplista++;
+      const t = document.querySelector('.seterra-feedback .flagg-minnestext');
+      if (t) { const r = t.getBoundingClientRect(), p = pc.getBoundingClientRect(), m = document.querySelector('#seterra-game .seterra-target').getBoundingClientRect();
+        const ovan = ut.fast === 'sticky' ? Math.max(p.top, m.bottom) : p.top;
+        ut.text = Math.max(ut.text, Math.min(r.bottom, p.bottom) - Math.max(r.top, ovan)); }
+    }
+    pc.scrollTop = 0;
+    return ut;
+  })()`;
+  const res = [];
+  for (const [w, h] of [[844, 390], [667, 375], [945, 396], [390, 844]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    const mp = await ctx.newPage();
+    await mp.addInitScript(INIT);
+    await mp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
+    await mp.waitForFunction(klar, null, { timeout: 30000 });
+    await mp.evaluate("document.getElementById('del-overlay')?.classList.remove('active'); document.fonts.ready.then(() => 0)");
+    await mp.evaluate(`document.querySelector('.mode-btn[data-mode="seterra"]').click()`);
+    await mp.waitForFunction(tavlaKlar, null, { timeout: 10000 });
+    await mp.waitForTimeout(600);
+    // rätt svar: minnesbilden och texten visas i panelen
+    await mp.evaluate("[...document.querySelectorAll('#flaggtavla .tavla-ruta')].find(r => r.dataset.gid === String(seterraTarget.gid)).click()");
+    await mp.waitForTimeout(900);
+    res.push({ vy: `${w}x${h}`, ...(await mp.evaluate(SVEP)) });
+    await ctx.close();
+  }
+  const tvaren = res.slice(0, 3), hojden = res[3];
+  ok('v114: flaggquizen på mobilen på tvären: Flaggblixt, Topplista och minnestexten går att nå (844 × 390, 667 × 375, 945 × 396), på höjden står frågan kvar',
+    tvaren.every(v => v.fast === 'static' && v.blixt > 0 && v.topplista > 0 && v.text >= 20) && hojden.fast === 'sticky' && hojden.blixt > 0,
+    JSON.stringify(res));
+} catch (e) {
+  ok('v114: flaggquizen på mobilen på tvären: Flaggblixt, Topplista och minnestexten går att nå (844 × 390, 667 × 375, 945 × 396), på höjden står frågan kvar', false, String(e).slice(0, 160));
+}
+
 const fails = results.filter(r => !r.pass);
 console.log(`\n${results.length - fails.length}/${results.length} godkända`);
 await browser.close();

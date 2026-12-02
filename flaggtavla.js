@@ -684,7 +684,9 @@ window.flaggtavla = (() => {
       const rulla = el && el.closest('.info-panel-content');
       if (!rulla || !flagglage || !el.firstChild || el.style.display === 'none') return;
       const r = el.getBoundingClientRect(), p = rulla.getBoundingClientRect();
-      const topp = p.top + (malRuta ? malRuta.offsetHeight : 0) + 8;
+      // frågan är fäst överst utom på mobilen på tvären (glob.html, max-height 500px, landscape)
+      const fast = malRuta && getComputedStyle(malRuta).position === 'sticky';
+      const topp = p.top + (fast ? malRuta.offsetHeight : 0) + 8;
       let flytt = 0;
       if (r.top < topp) flytt = r.top - topp;
       else if (r.bottom > p.bottom) flytt = Math.min(r.bottom - p.bottom + 6, r.top - topp);
