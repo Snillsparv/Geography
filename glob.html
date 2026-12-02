@@ -148,6 +148,9 @@
     .k4 { background: #74b9ff; } .k5 { background: #f4a261; } .k6 { background: #b39ddb; }
     .k7 { background: #8ce99a; } .k8 { background: #ffdc32; }
     .k10 { background: #a5c8ff; }
+    /* Alla flaggor: knappen till flaggalleriet, i alla knapparnas färger */
+    .k11 { background: linear-gradient(100deg, #ef7674 0%, #f4a261 20%, #ffd166 40%,
+      #8ce99a 60%, #74b9ff 80%, #b39ddb 100%); }
     .knapp-video { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px;
       border-radius: 50%; border: 2px solid #fff; background: #e0453a; color: #fff;
       font-size: .72rem; cursor: pointer; padding-left: 3px; box-shadow: 0 2px 6px #000a; }
@@ -248,6 +251,11 @@
     body.startlage .view-toggle, body.startlage .explore-toggle-buttons,
     body.startlage .zoom-controls, body.startlage .maplibregl-control-container,
     body.startlage #spel-map .maplibregl-ctrl { display: none !important; }
+    /* surfplatta på höjden: smalare rad, så att den nedersta raden (med
+       Alla flaggor) inte hamnar under high five-gubben i hörnet */
+    @media (min-width: 701px) and (min-height: 700px) {
+      .start-knappar { width: min(900px, calc(100vw - 240px)); }
+    }
     @media (max-width: 700px) {
       /* raden centrerad och lyft: ljudknappen och hörngubben får plats under */
       .start-knappar { bottom: 104px; gap: 8px; }
@@ -1178,6 +1186,9 @@
          annars tar glob-spel.js bort knappen -->
     <a class="knapp k10" href="?region=usa">&#127482;&#127480; USA:s delstater</a>
     <a class="knapp k8" href="?region=world">&#127757; Hela v&auml;rlden</a>
+    <!-- flaggalleriet, bara på svenska: glob-spel.js sätter adressen och visar
+         knappen där (engelska sajten byggs ur den här filen och ska inte länka dit) -->
+    <a class="knapp k11" id="flagg-knapp" hidden>&#128681; Alla flaggor</a>
   </div>
   <button class="start-hjalp" id="start-hjalp" title="Visa rundturen igen">?</button>
   <div class="start-hifi" id="start-hifi">

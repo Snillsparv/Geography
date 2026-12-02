@@ -4793,7 +4793,17 @@ delOverlay.addEventListener('click', e => {
 // USA:s delstater innan regionen är släppt på svenska sajten (sprak.js
 // SLAPPT): ingen startknapp (medaljerna och ▶ letar bland knapparna)
 if (!SPRAK.tillat('usa')) document.querySelector('.start-knappar .knapp[href="?region=usa"]')?.remove();
-document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+// Alla flaggor (flaggalleriet) finns bara på svenska; knappen är en vanlig
+// länk, så klick-, medalj- och ▶-koden nedan väljer bara regionknapparna
+{
+  const fk = document.getElementById('flagg-knapp');
+  if (fk && SPRAK.lang === 'sv') {
+    fk.href = 'flaggor.html';
+    fk.title = 'Bläddra bland alla världens flaggor med minnesbilder';
+    fk.hidden = false;
+  } else fk?.remove();
+}
+document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
   a.addEventListener('click', e => {
     if (e.target.closest('.knapp-video')) return;   // ▶ sköter sig själv
     e.preventDefault();
@@ -4839,7 +4849,7 @@ function visaMedaljInfo(span, slug, typ) {
   visaMedaljInfo._timer = setTimeout(() => ruta.classList.remove('synlig'), 2200);
 }
 function visaMedaljer() {
-  document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
     const slug = new URL(a.href, location.href).searchParams.get('region');
     const pct = +localStorage.getItem('medalj-' + slug) || 0;
     const m = medaljFor(pct);
@@ -4864,7 +4874,7 @@ function visaMedaljer() {
   visaHuvudstadMedaljer('flagga', 'Flaggor');
   // medaljerna som finns packas i rad (glob.html --plats): ingen tom lucka
   // där en medalj saknas, och raden når inte filmknappen i onödan
-  document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
     const finns = ['.medalj', '.medalj-huvudstad', '.medalj-flagga']
       .map(k => a.querySelector(':scope > ' + k)).filter(Boolean);
     finns.forEach((span, i) => span.style.setProperty('--plats', i));
@@ -4875,7 +4885,7 @@ function visaMedaljer() {
 // pelarbyggnad resp. en flagga) bredvid landquizets uppe till vänster på
 // världsdelens knapp
 function visaHuvudstadMedaljer(typ, rubrik) {
-  document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
+  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
     const slug = new URL(a.href, location.href).searchParams.get('region');
     const pct = SPRAK.lang === 'sv' ? +localStorage.getItem(`medalj-${typ}-${slug}`) || 0 : 0;
     const m = medaljFor(pct);

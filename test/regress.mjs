@@ -4815,6 +4815,83 @@ try {
   ok('v115: flaggnyheten', false, String(e && e.stack || e).slice(0, 300));
 }
 
+// ── v115: Alla flaggor på startsidan (Jonas 2026-12-02) ──
+// En mångfärgad knapp bland världsdelarna går till flaggalleriet. Den är en
+// vanlig länk (inte en region): ingen medalj, ingen ▶, inget gaTillRegion.
+// På surfplattor och telefoner krockar den inte med high five-gubben.
+// Engelska sajten har ingen sådan knapp och nämner inte flaggor.html.
+try {
+  const fs = await import('node:fs'), pth = await import('node:path'), url = await import('node:url');
+  const { execFileSync } = await import('node:child_process');
+  const rot = pth.join(pth.dirname(url.fileURLToPath(import.meta.url)), '..');
+  const LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('medalj-world','100'); localStorage.setItem('medalj-flagga-world','100');";
+  const jsFel = f => f.filter(e => !/firebase|posthog/i.test(e));
+  const sidor = [];
+  const ny = async (sok, { w = 1100, h = 750, mobil = false, html = null } = {}) => {
+    const ctx = await utanVisaAllt({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(mobil ? { isMobile: true, hasTouch: true } : {}) });
+    sidor.push(ctx);
+    const p = await ctx.newPage();
+    const fel = [];
+    p.on('pageerror', e => fel.push(String(e)));
+    await p.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+    if (html) await p.route(BASE + '/allusstates.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    await p.addInitScript('try { ' + LS + ' } catch (e) {}');
+    await p.goto(BASE + sok, { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction("typeof SPRAK !== 'undefined' && document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map", null, { timeout: 45000 });
+    return { p, fel };
+  };
+  const LAGE = `(() => { const k = document.getElementById('flagg-knapp'); if (!k) return { finns: false };
+    const r = k.getBoundingClientRect(), hf = document.getElementById('start-hifi').getBoundingClientRect();
+    const ihop = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const alla = [...document.querySelectorAll('.start-knappar .knapp')].map(x => x.getBoundingClientRect());
+    return { finns: true, synlig: !k.hidden && r.width > 60 && r.height > 30, text: k.textContent.trim(), href: k.getAttribute('href'),
+      bakgrund: getComputedStyle(k).backgroundImage.includes('gradient'), sist: k === document.querySelector('.start-knappar').lastElementChild,
+      medaljer: k.querySelectorAll('.medalj, .medalj-huvudstad, .medalj-flagga').length, video: !!k.querySelector('.knapp-video'),
+      varldMedalj: !!document.querySelector('.start-knappar a[href="?region=world"] .medalj'),
+      krockHifi: ihop(r, hf), innanfor: alla.every(a => a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= innerHeight) }; })()`;
+  // A: datorn, svenska sajten som den släpps
+  const d = await ny('/glob.html');
+  // medaljerna sätts strax efter att startsidan visats
+  await d.p.waitForFunction(`!!document.querySelector('.start-knappar a[href="?region=world"] .medalj')`, null, { timeout: 15000 }).catch(() => {});
+  await d.p.waitForTimeout(300);
+  const dl = await d.p.evaluate(LAGE);
+  ok('v115: startsidans knapp Alla flaggor: sist bland världsdelarna, mångfärgad, utan medalj och ▶',
+    dl.finns && dl.synlig && dl.text.includes('Alla flaggor') && dl.href === 'flaggor.html' && dl.bakgrund && dl.sist
+      && dl.medaljer === 0 && !dl.video && dl.varldMedalj, JSON.stringify(dl));
+  await d.p.click('#flagg-knapp');
+  await d.p.waitForURL(/flaggor\.html/, { timeout: 15000 }).catch(() => {});
+  ok('v115: Alla flaggor öppnar flaggalleriet', /\/flaggor\.html$/.test(d.p.url()) && jsFel(d.fel).length === 0, d.p.url() + ' ' + jsFel(d.fel).join(' | ').slice(0, 200));
+  // B: storlekarna: ingen krock med high five-gubben, allt ryms
+  const mat = [];
+  for (const [w, h, mobil] of [[820, 1180, true], [768, 1024, true], [1024, 768, false], [390, 844, true], [360, 640, true], [740, 360, true], [1440, 900, false]]) {
+    const s = await ny('/glob.html', { w, h, mobil });
+    await s.p.waitForTimeout(1200);
+    mat.push({ vy: w + '×' + h, ...(await s.p.evaluate(LAGE)) });
+  }
+  ok('v115: Alla flaggor krockar inte med high five-gubben och ryms (820 × 1180, 768 × 1024, 1024 × 768, 390 × 844, 360 × 640, 740 × 360, 1440 × 900)',
+    mat.every(m => m.finns && m.synlig && !m.krockHifi && m.innanfor), JSON.stringify(mat.map(m => [m.vy, m.synlig, m.krockHifi, m.innanfor])));
+  // C: engelska sajten
+  const tmp = fs.mkdtempSync(pth.join((await import('node:os')).tmpdir(), 'flaggknapp-'));
+  fs.mkdirSync(pth.join(tmp, 'tools', 'sajter'), { recursive: true });
+  for (const fil of ['glob.html', 'tools/make-sajt-html.mjs', 'tools/sajter/allusstates-head.html']) fs.copyFileSync(pth.join(rot, fil), pth.join(tmp, fil));
+  execFileSync(process.execPath, [pth.join(tmp, 'tools', 'make-sajt-html.mjs')], { stdio: 'pipe' });
+  const enHtml = fs.readFileSync(pth.join(tmp, 'allusstates.html'), 'utf8');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const ctxE = await utanVisaAllt({ viewport: { width: 1100, height: 750 }, serviceWorkers: 'block' });
+  sidor.push(ctxE);
+  const pe = await ctxE.newPage();
+  await pe.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+  await pe.route(BASE + '/allusstates.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: enHtml }));
+  await pe.addInitScript('try { ' + LS + ' } catch (e) {}');
+  await pe.goto(BASE + '/allusstates.html', { waitUntil: 'domcontentloaded' });
+  await pe.waitForFunction("typeof SPRAK !== 'undefined' && SPRAK.lang === 'en' && typeof map !== 'undefined' && !!map", null, { timeout: 45000 });
+  const enKnapp = await pe.evaluate("!!document.getElementById('flagg-knapp')");
+  ok('v115: engelska sajten har ingen Alla flaggor-knapp och nämner inte flaggor.html', !enKnapp && !enHtml.includes('flaggor.html'), String(enKnapp));
+  for (const ctx of sidor) await ctx.close().catch(() => {});
+} catch (e) {
+  ok('v115: Alla flaggor på startsidan', false, String(e && e.stack || e).slice(0, 300));
+}
+
 const fails = results.filter(r => !r.pass);
 console.log(`\n${results.length - fails.length}/${results.length} godkända`);
 await browser.close();
