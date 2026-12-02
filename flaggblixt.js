@@ -5,6 +5,9 @@
 // en flagga, och så ska man säga vilken flagga det är. Röstigenkänningen
 // skulle då bara ge godkänt eller inte, och allt borde gå väldigt snabbt."
 //
+// Inte släppt på svenska sajten än: SLAPPT.flaggblixt överst i sprak.js
+// (?visa=allt visar den ändå).
+//
 // Ingången: "🎤 Flaggblixt – 1 minut" i quizpanelen bredvid Topplista när
 // Flaggor är valt (#fraga-val, flagglage), på quizens slutsida under Spela
 // igen och under tipset i Utforska + Flaggor (inte på låga telefoner, där
@@ -100,8 +103,10 @@
 //   installningar      { tid, nedrakning, steg, fordroj, kor, forst } (testerna kortar rundan)
 //   lage()             tillståndet för testerna
 window.flaggblixt = (() => {
-  // engelska sajten och USA har inga flaggor (filen laddas inte ens där)
-  if (typeof SPRAK === 'undefined' || SPRAK.lang !== 'sv') return null;
+  // engelska sajten och USA har inga flaggor (filen laddas inte ens där).
+  // Innan Flaggblixt är släppt (sprak.js SLAPPT) byggs ingenting: inga
+  // ingångar, ingen stil, och window.flaggblixt är null som på engelska.
+  if (typeof SPRAK === 'undefined' || SPRAK.lang !== 'sv' || !SPRAK.slappt('flaggblixt')) return null;
 
   const installningar = {
     tid: 60000,          // rundans längd (ms)

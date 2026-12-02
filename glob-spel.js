@@ -5,6 +5,11 @@
 // assets/art-regions.json. I regionläge är resten av världen grön;
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
+//
+// Det som är färdigt men inte släppt på svenska sajten än (Huvudstäder,
+// USA:s delstater, Flaggblixt) slås på på ETT ställe: SLAPPT överst i
+// sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
+// ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
 
 const GRON = '#2e9e44';        // resten av världen i regionläge
@@ -74,11 +79,13 @@ let bildlage = false;          // bildquiz: konsten synlig, hittade länder blir
 // huvudstadslage och flagglage är vad rundan som pågår frågar efter (högst
 // ett av dem). De sätts i startSeterra, så en runda byter aldrig läge
 // halvvägs, och bara där varje land har en huvudstad / en riktig flagga
-// (inte usa).
+// (inte usa). Ett sparat 'huvudstad' från förr blir Länder så länge
+// huvudstäderna inte är släppta (sprak.js SLAPPT); valet i localStorage
+// står kvar.
 let villFraga = (() => {
   try {
     const v = localStorage.getItem('quiz-fraga');
-    return v === 'huvudstad' || v === 'flagga' ? v : 'land';
+    return v === 'flagga' || (v === 'huvudstad' && SPRAK.slappt('huvudstader')) ? v : 'land';
   } catch (e) { return 'land'; }
 })();
 let huvudstadslage = false;
@@ -112,10 +119,12 @@ let stadRunda = new Set();     // gid
 //   'flagga'     flaggtavlan i bokstavsordning (utforskaFlaggor, flaggtavla.js)
 // Går valet inte här (usa, en region utan huvudstäder eller flaggor) visar
 // Utforska länderna, och valet ligger kvar till nästa region (utforskVal).
+// Ett sparat 'huvudstad' blir Länder innan huvudstäderna är släppta (som
+// villFraga).
 let villUtforska = (() => {
   try {
     const v = localStorage.getItem('utforska-fraga');
-    return v === 'huvudstad' || v === 'flagga' ? v : 'land';
+    return v === 'flagga' || (v === 'huvudstad' && SPRAK.slappt('huvudstader')) ? v : 'land';
   } catch (e) { return 'land'; }
 })();
 // Landbilderna i Utforska + Huvudstäder: avslagna från start (länderna står
@@ -400,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '114';
+const V = '115';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -572,13 +581,16 @@ async function loadMarkers() {
 // assets/huvudstader.json: svenskt landnamn → huvudstad, plats och Jonas
 // minnesregel ur kursen "Skaffa ett superminne!". Visas på landets kort och
 // som en prick med namn när landet är avtäckt i utforska-läget. Saknas
-// filen syns bara ingen huvudstad — spelet fungerar som förut.
+// filen syns bara ingen huvudstad — spelet fungerar som förut. Samma sak
+// innan huvudstäderna är släppta (sprak.js SLAPPT): filen hämtas inte, och
+// allt som bygger på HUVUDSTAD (växlarnas knapp, kortets huvudstadsruta,
+// städernas prickar, ▶-filmen, rundturens steg) håller sig borta.
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
 const huvudstadGj = { type: 'FeatureCollection', features: [] };
 let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
 const stadPunkt = new Map();    // gid → {lng, lat}: stadsklickens träffräkning
 async function loadHuvudstader() {
-  if (SPRAK.lang !== 'sv') return;
+  if (SPRAK.lang !== 'sv' || !SPRAK.slappt('huvudstader')) return;
   try {
     const d = await fetchJson('assets/huvudstader.json?v=' + V);
     // landets gid ur markörerna (samma namn som regionernas namn)
@@ -598,6 +610,12 @@ async function loadHuvudstader() {
       stadPunkt.set(gid, { lng, lat });
     }
   } catch (e) { console.warn('kunde inte läsa huvudstader.json', e); }
+}
+// Innan huvudstäderna är släppta finns deras knappar och rutor inte ens i
+// sidan: växlarna blir Länder | Flaggor (allt nedan tål att de saknas)
+if (!SPRAK.slappt('huvudstader')) {
+  for (const sel of ['#fraga-val [data-fraga="huvudstad"]', '#utforska-val [data-utforska="huvudstad"]',
+    '#utforsk-bild-rad', '#stad-bilder-btn', '#info-hs']) document.querySelector(sel)?.remove();
 }
 function huvudstadFor(c) {
   if (!c || c.gid >= USA_GID) return null;
@@ -4772,6 +4790,9 @@ document.getElementById('ova-del-btn')?.addEventListener('click', async () => {
 delOverlay.addEventListener('click', e => {
   if (e.target === delOverlay) delOverlay.classList.remove('active');
 });
+// USA:s delstater innan regionen är släppt på svenska sajten (sprak.js
+// SLAPPT): ingen startknapp (medaljerna och ▶ letar bland knapparna)
+if (!SPRAK.tillat('usa')) document.querySelector('.start-knappar .knapp[href="?region=usa"]')?.remove();
 document.querySelectorAll('.start-knappar .knapp:not(#resa-knapp)').forEach(a => {
   a.addEventListener('click', e => {
     if (e.target.closest('.knapp-video')) return;   // ▶ sköter sig själv
@@ -4837,7 +4858,9 @@ function visaMedaljer() {
     span.textContent = m;
     span.title = `Ditt rekord: ${pct} %`;
   });
-  visaHuvudstadMedaljer('huvudstad', 'Huvudstäder');
+  // (en huvudstadsmedalj från förhandsvisningen syns först när
+  // huvudstäderna är släppta, sprak.js SLAPPT)
+  if (SPRAK.slappt('huvudstader')) visaHuvudstadMedaljer('huvudstad', 'Huvudstäder');
   visaHuvudstadMedaljer('flagga', 'Flaggor');
   // medaljerna som finns packas i rad (glob.html --plats): ingen tom lucka
   // där en medalj saknas, och raden når inte filmknappen i onödan
@@ -5185,11 +5208,14 @@ const SPEL_TOUR = [
     text: 'Du kan också välja Huvudstäder! I Utforska upptäcker du städerna. I Bildquiz säger jag en huvudstad och du klickar på den vita cirkeln där staden ligger, och i Klassiskt Quiz klickar du på landet. Min minnesregel för huvudstaden finns som ledtråd!' },
   // Flaggor: bara svenska sajten, inte bland delstaterna. Pekar på
   // quizknappen som steget före: texten handlar mest om quizen (Utforskas
-  // Flaggor-knapp visar bara tavlan att bläddra i)
+  // Flaggor-knapp visar bara tavlan att bläddra i). "Eller" svarar på
+  // huvudstädernas steg ovan; utan det (huvudstäderna inte släppta,
+  // sprak.js SLAPPT) står flaggorna på egna ben.
   { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
     om: () => SPRAK.lang === 'sv' && aktivSlug !== 'usa',
     bild: 'assets/jonas/pekar.webp', plats: underKnappen,
-    text: 'Eller välj Flaggor: då lägger jag ut flaggorna på en tavla, säger ett land och du klickar på rätt flagga. Fastnar du får du se min minnesbild för flaggan! I Utforska kan du bläddra bland flaggorna i lugn och ro.' },
+    text: (SPRAK.slappt('huvudstader') ? 'Eller välj Flaggor: då' : 'Du kan också välja Flaggor! Då')
+      + ' lägger jag ut flaggorna på en tavla, säger ett land och du klickar på rätt flagga. Fastnar du får du se min minnesbild för flaggan! I Utforska kan du bläddra bland flaggorna i lugn och ro.' },
   { el: () => document.getElementById('back-btn'), om: () => !SPRAK.startRegion,
     bild: 'assets/jonas/upp.webp', spegel: true, plats: underKnappen,
     text: SPRAK.t('Pilen tar dig tillbaka till jordgloben när du vill välja något annat.') },
@@ -5867,6 +5893,15 @@ if ('serviceWorker' in navigator) {
   // en sida med bara en region (engelska USA) har ingen startsida: den går
   // direkt in i regionen, och andra regioner finns inte där
   if (SPRAK.startRegion && !utmaningId && (!region || !SPRAK.tillat(region))) region = SPRAK.startRegion;
+  // en region som inte är släppt här (USA på svenska sajten, sprak.js
+  // SLAPPT): startsidan i stället, och adressen städas (?region, ?del)
+  if (region && !SPRAK.tillat(region)) {
+    region = null;
+    const u = new URL(location.href);
+    u.searchParams.delete('region');
+    u.searchParams.delete('del');
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
 
   if (region || utmaningId) showGame(); else visaStartSkal();
   const loadTxt = document.getElementById('spel-load-txt');

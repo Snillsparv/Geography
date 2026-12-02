@@ -285,9 +285,13 @@
   const params = new URLSearchParams(location.search);
   // undersidor (lärarsidan m.fl.) har ingen rundtur att vänta på
   const spelsida = location.pathname === '/' || /(glob|allusstates)\.html$/.test(location.pathname);
+  // en region som inte är släppt här (USA på svenska sajten, sprak.js
+  // SLAPPT) öppnar startsidan: då är det rundturen som gäller
+  const region = params.get('region');
+  const iRegion = !!region && (!S.tillat || S.tillat(region));
   // en sida utan startsida (engelska USA) börjar direkt i spelvyn
   const vantarPa = !spelsida ? null
-    : (params.get('region') || (S.startRegion && !params.get('utmaning'))) ? 'speltur-klar'
+    : (iRegion || (S.startRegion && !params.get('utmaning'))) ? 'speltur-klar'
     : params.get('utmaning') ? null : 'rundtur-klar';
   const turKlar = () => {
     if (!vantarPa) return true;

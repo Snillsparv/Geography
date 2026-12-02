@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=114">
+  <link rel="stylesheet" href="style.css?v=115">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=114"></script>
+  <script src="sprak.js?v=115"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -1140,6 +1140,8 @@
     <a class="knapp k7" href="?region=vastindien">V&auml;stindien
       <button class="knapp-video" data-video="TEkeVdwJPk8"
               title="Se videon om V&auml;stindiens l&auml;nder">&#9654;</button></a>
+    <!-- bara när USA är släppt på svenska sajten (SLAPPT i sprak.js):
+         annars tar glob-spel.js bort knappen -->
     <a class="knapp k10" href="?region=usa">&#127482;&#127480; USA:s delstater</a>
     <a class="knapp k8" href="?region=world">&#127757; Hela v&auml;rlden</a>
   </div>
@@ -1440,7 +1442,9 @@
         <!-- Länder/Huvudstäder/Flaggor: bara svenska sajten och regioner där
              alla länder har huvudstad resp. flagga (glob-spel.js visar dem).
              Inte .mode-btn: lägesknapparnas lyssnare binder varje .mode-btn.
-             Ingen data-t: texten syns aldrig på engelska. -->
+             Ingen data-t: texten syns aldrig på engelska. Huvudstäder finns
+             bara när de är släppta (SLAPPT i sprak.js), annars tar
+             glob-spel.js bort knappen här och i Utforskas växel. -->
         <div class="fraga-val" id="fraga-val" role="group" aria-label="Fråga efter" style="display:none">
           <button type="button" class="fraga-btn active" data-fraga="land" aria-pressed="true">Länder</button>
           <button type="button" class="fraga-btn" data-fraga="huvudstad" aria-pressed="false">Huvudstäder</button>
@@ -1613,12 +1617,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=114"></script>
-<script src="glob-spel.js?v=114"></script>
+<script src="kakor.js?v=115"></script>
+<script src="glob-spel.js?v=115"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=114"></script>
+<script src="flaggtavla.js?v=115"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=114"></script>
+<script src="flaggblixt.js?v=115"></script>
 
 </body>
 </html>

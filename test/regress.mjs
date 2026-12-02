@@ -10,6 +10,13 @@ const ok = (name, cond, detail = '') => {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
+// Testerna prövar allt som finns i koden, även det som inte är släppt på
+// svenska sajten än (SLAPPT i sprak.js: huvudstäderna, USA, Flaggblixt):
+// varje ny sida (browser.newPage går också hit) har ?visa=allt-läget på.
+// Bara testerna av själva brytarna (v115) tar en ren sida, utanVisaAllt.
+const VISA_ALLT = "try { localStorage.setItem('visa-allt', '1') } catch (e) {}";
+const utanVisaAllt = browser.newContext.bind(browser);
+browser.newContext = async (o) => { const c = await utanVisaAllt(o); await c.addInitScript(VISA_ALLT); return c; };
 const page = await browser.newPage({ viewport: { width: 1100, height: 750 } });
 await page.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1')");
 const pageErrors = [];
@@ -4148,9 +4155,10 @@ try {
     pc.scrollTop = 0;
     return ut;
   })()`;
-  const res = [];
-  for (const [w, h] of [[844, 390], [667, 375], [945, 396], [390, 844]]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+  // nyttCtx: browser.newContext (?visa=allt-läget, med Flaggblixt) eller
+  // utanVisaAllt (svenska sajten som den är släppt, v115)
+  const svep = async ([w, h], nyttCtx) => {
+    const ctx = await nyttCtx({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     const mp = await ctx.newPage();
     await mp.addInitScript(INIT);
     await mp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
@@ -4162,15 +4170,203 @@ try {
     // rätt svar: minnesbilden och texten visas i panelen
     await mp.evaluate("[...document.querySelectorAll('#flaggtavla .tavla-ruta')].find(r => r.dataset.gid === String(seterraTarget.gid)).click()");
     await mp.waitForTimeout(900);
-    res.push({ vy: `${w}x${h}`, ...(await mp.evaluate(SVEP)) });
+    const ut = { vy: `${w}x${h}`, ...(await mp.evaluate(SVEP)) };
     await ctx.close();
-  }
+    return ut;
+  };
+  const res = [];
+  for (const vy of [[844, 390], [667, 375], [945, 396], [390, 844]]) res.push(await svep(vy, browser.newContext));
   const tvaren = res.slice(0, 3), hojden = res[3];
   ok('v114: flaggquizen på mobilen på tvären: Flaggblixt, Topplista och minnestexten går att nå (844 × 390, 667 × 375, 945 × 396), på höjden står frågan kvar',
     tvaren.every(v => v.fast === 'static' && v.blixt > 0 && v.topplista > 0 && v.text >= 20) && hojden.fast === 'sticky' && hojden.blixt > 0,
     JSON.stringify(res));
+  // v115: utan Flaggblixt (inte släppt) står Topplista på sin gamla plats
+  // överst i panelen; den och minnestexten ska ändå gå att nå på tvären
+  const utan = [];
+  for (const vy of [[844, 390], [667, 375], [945, 396]]) utan.push(await svep(vy, utanVisaAllt));
+  ok('v115: flaggquizen på mobilen på tvären utan Flaggblixt: Topplista och minnestexten går att nå',
+    utan.every(v => v.fast === 'static' && v.blixt === 0 && v.topplista > 0 && v.text >= 20), JSON.stringify(utan));
 } catch (e) {
   ok('v114: flaggquizen på mobilen på tvären: Flaggblixt, Topplista och minnestexten går att nå (844 × 390, 667 × 375, 945 × 396), på höjden står frågan kvar', false, String(e).slice(0, 160));
+}
+
+// ── v115: släppbrytarna (SLAPPT i sprak.js) ──
+// Första släppet på svenska sajten har Länder och Flaggor i de gamla lägena
+// (Utforska, Bildquiz, Klassiskt Quiz). Huvudstäderna, USA:s delstater och
+// Flaggblixt finns kvar i koden (testerna ovan kör dem med ?visa=allt-läget)
+// men syns inte: inga knappar, texter, filmer, medaljer eller länkar, och
+// sparade val från förr faller tillbaka till Länder och startsidan.
+// ?visa=allt visar allt igen och minns det tills ?visa=normal. Engelska
+// sajten (allusstates.html ur make-sajt-html) har kvar USA. Sidorna här är
+// rena (utanVisaAllt): inget visa-allt i förväg.
+try {
+  const LS = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('speltur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+  const sidor = [];
+  const ren = async (sok, init = LS, html = null) => {
+    const ctx = await utanVisaAllt({ viewport: { width: 1100, height: 750 }, serviceWorkers: 'block' });
+    sidor.push(ctx);
+    const p = await ctx.newPage();
+    const fel = [], urls = [];
+    p.on('pageerror', e => fel.push(String(e)));
+    p.on('request', r => urls.push(r.url()));
+    await p.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+    if (html) await p.route(BASE + '/allusstates.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    await p.addInitScript('try { ' + init + ' } catch (e) {}');
+    await p.goto(BASE + sok, { waitUntil: 'domcontentloaded' });
+    return { p, fel, urls, ctx };
+  };
+  const startKlar = "document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map && map.isStyleLoaded()"
+    + " && !document.getElementById('region-selector').classList.contains('laddar')";
+  const iRegion = slug => `document.getElementById('spel-load').style.display === 'none' && aktivSlug === '${slug}' && COUNTRIES.length > 0`;
+  const jsFel = f => f.filter(e => !/firebase/i.test(e));
+  // växelns synliga knappar och den aktiva
+  const VAXEL = `(sel => ({ syns: [...document.querySelectorAll(sel + ' .fraga-btn')].filter(b => b.offsetParent !== null).map(b => b.textContent.trim()),
+    alla: document.querySelectorAll(sel + ' .fraga-btn').length,
+    aktiv: (document.querySelector(sel + ' .fraga-btn.active') || {}).textContent }))`;
+  const BLIXT = `[window.flaggblixt, document.querySelectorAll('#flaggblixt, #flaggblixt-stil, #blixt-startrad, #blixt-klar-knapp, .blixt-ingang, .blixt-utforska').length,
+    /Flaggblixt/.test(document.body.innerText)]`;
+
+  // A: startsidan — ingen USA-knapp, inga huvudstadsmedaljer (flaggornas finns)
+  const a = await ren('/glob.html', LS + " localStorage.setItem('medalj-huvudstad-europa','100'); localStorage.setItem('medalj-flagga-europa','100'); localStorage.setItem('medalj-usa','100');");
+  await a.p.waitForFunction(startKlar, null, { timeout: 45000 });
+  await a.p.waitForTimeout(600);
+  const start = await a.p.evaluate(`({
+    brytare: ['huvudstader', 'usa', 'flaggblixt'].map(n => SPRAK.slappt(n)).join(),
+    visaAllt: SPRAK.visaAllt, tillatUsa: SPRAK.tillat('usa'), europa: SPRAK.tillat('europa'),
+    knappar: [...document.querySelectorAll('.start-knappar .knapp')].map(k => new URL(k.href, location.href).searchParams.get('region')).filter(Boolean).join(),
+    delstater: /delstater|USA/.test(document.getElementById('region-selector').innerText),
+    medaljer: ['.medalj', '.medalj-huvudstad', '.medalj-flagga'].map(s => document.querySelectorAll('.start-knappar ' + s).length).join(),
+    blixt: ${BLIXT},
+  })`);
+  ok('v115: startsidan utan USA och huvudstadsmedaljer (brytarna av, flaggornas medalj kvar)',
+    start.brytare === 'false,false,false' && start.visaAllt === false && start.tillatUsa === false && start.europa === true
+    && start.knappar === 'sydamerika,nordamerika,europa,afrika,asien,oceanien,vastindien,world' && !start.delstater
+    && start.medaljer === '0,0,1' && start.blixt.join() === ',0,false' && jsFel(a.fel).length === 0,
+    JSON.stringify(start) + ' ' + jsFel(a.fel).join(' | ').slice(0, 200));
+  await a.ctx.close();   // startsidans glob snurrar: en i taget räcker
+
+  // B: ?region=usa (och en kompisutmaning på USA, SPRAK.tillat) → startsidan,
+  // adressen städad, inga delstatsfiler hämtade
+  const b = await ren('/glob.html?region=usa&del=x');
+  await b.p.waitForFunction(startKlar, null, { timeout: 45000 });
+  await b.p.waitForTimeout(800);
+  const usaLank = await b.p.evaluate(`({ slug: aktivSlug, sok: location.search, laddad: !!usaLaddad,
+    start: getComputedStyle(document.getElementById('region-selector')).display !== 'none',
+    rubrik: getComputedStyle(document.querySelector('header')).display })`);
+  const usaFiler = b.urls.filter(u => /tiles\/usa|assets\/usa\//.test(u));
+  ok('v115: ?region=usa på svenska sajten öppnar startsidan (adressen städad, inga delstatsfiler)',
+    usaLank.slug !== 'usa' && usaLank.sok === '' && !usaLank.laddad && usaLank.start && usaLank.rubrik === 'none'
+    && usaFiler.length === 0 && jsFel(b.fel).length === 0,
+    JSON.stringify(usaLank) + ' ' + usaFiler.join(',').slice(0, 120) + ' ' + jsFel(b.fel).join(' | ').slice(0, 200));
+  await b.ctx.close();
+  // en ny besökare (rundturen klar, inget kakval) på ?region=usa: kakfrågan
+  // väntar inte på spelgenomgången, som aldrig kommer på startsidan (kakor.js)
+  const bk = await ren('/glob.html?region=usa', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1');");
+  let kak = true;
+  try { await bk.p.waitForSelector('#kakruta.inne', { timeout: 25000 }); } catch (e) { kak = false; }
+  ok('v115: ?region=usa: kakfrågan kommer som på startsidan', kak && jsFel(bk.fel).length === 0, jsFel(bk.fel).join(' | ').slice(0, 200));
+  await bk.ctx.close();
+
+  // C: Sydamerika med sparade huvudstadsval från förr: allt blir Länder,
+  // växlarna är Länder | Flaggor, inga huvudstäder eller Flaggblixt någonstans
+  const c = await ren('/glob.html?region=sydamerika', LS + " localStorage.setItem('quiz-fraga','huvudstad'); localStorage.setItem('utforska-fraga','huvudstad');");
+  await c.p.waitForFunction(iRegion('sydamerika'), null, { timeout: 45000 });
+  await c.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active'); document.fonts.ready.then(() => 0)");
+  await c.p.waitForTimeout(400);
+  const utf = await c.p.evaluate(`(() => {
+    exploreClick(COUNTRIES[0], { clientX: 300, clientY: 300 });
+    return { val: [villFraga, villUtforska, utforskVal()].join(), hs: HUVUDSTAD.size, vaxel: ${VAXEL}('#utforska-val'),
+      dolda: ['#info-hs', '#utforsk-bild-rad', '#stad-bilder-btn', '[data-fraga="huvudstad"]', '[data-utforska="huvudstad"]'].filter(s => document.querySelector(s)).join(),
+      kort: /🏛|Huvudstad/.test(document.getElementById('info-card').innerText), video: spelVideoKnapp.dataset.val,
+      tips: headerHint.textContent, blixt: ${BLIXT} };
+  })()`);
+  // Utforska + Flaggor: tavlan och flaggvideon, men ingen "Kan du dem redan?"
+  await c.p.evaluate(`document.querySelector('#utforska-val [data-utforska="flagga"]').click()`);
+  await c.p.waitForTimeout(600);
+  const utfF = await c.p.evaluate(`({ tavla: document.body.classList.contains('flaggtavla'), video: spelVideoKnapp.dataset.val, blixt: ${BLIXT} })`);
+  ok('v115: Utforska med sparat Huvudstäder: Länder | Flaggor, kortet utan huvudstad, Flaggor utan Flaggblixt',
+    utf.val === 'land,land,land' && utf.hs === 0 && utf.vaxel.syns.join() === 'Länder,Flaggor' && utf.vaxel.alla === 2
+    && utf.vaxel.aktiv === 'Länder' && utf.dolda === '' && !utf.kort && utf.video === '' && !/huvudstad|cirkel/i.test(utf.tips)
+    && utf.blixt.join() === ',0,false' && utfF.tavla && utfF.video === 'flagga' && utfF.blixt.join() === ',0,false',
+    JSON.stringify({ utf, utfF }));
+  // quizen: Länder först (det sparade valet föll tillbaka), sedan Flaggor
+  const quiz = [];
+  for (const lage of ['bildquiz', 'seterra']) {
+    await c.p.evaluate(`document.querySelector('.mode-btn[data-mode="${lage}"]').click()`);
+    await c.p.waitForFunction('!!seterraTarget', null, { timeout: 10000 });
+    await c.p.waitForTimeout(300);
+    const land = await c.p.evaluate(`({ vaxel: ${VAXEL}('#fraga-val'), lage: fragaLage(), hsKey: HS_KEY, stad: stadslage,
+      fraga: document.getElementById('hitta-ord').textContent, tips: headerHint.textContent, video: spelVideoKnapp.dataset.val })`);
+    await c.p.evaluate(`document.querySelector('#fraga-val [data-fraga="flagga"]').click()`);
+    await c.p.waitForFunction("!!seterraTarget && document.body.classList.contains('flaggtavla')", null, { timeout: 10000 });
+    await c.p.waitForTimeout(300);
+    const flagga = await c.p.evaluate(`({ vaxel: ${VAXEL}('#fraga-val'), lage: fragaLage(), video: spelVideoKnapp.dataset.val,
+      topplista: document.getElementById('topplista-knapp').parentNode.id, blixt: ${BLIXT} })`);
+    await c.p.evaluate(`document.querySelector('#fraga-val [data-fraga="land"]').click()`);
+    quiz.push({ lage, land, flagga });
+  }
+  ok('v115: Bildquiz och Klassiskt Quiz med sparat Huvudstäder: Länder | Flaggor, Länder valt, Flaggor utan Flaggblixt',
+    quiz.every(q => q.land.vaxel.syns.join() === 'Länder,Flaggor' && q.land.vaxel.aktiv === 'Länder' && q.land.lage === 'land'
+      && !/huvudstad/.test(q.land.hsKey) && !q.land.stad && q.land.fraga === 'Hitta detta land:' && !/huvudstad/i.test(q.land.tips)
+      && q.land.video === '' && q.flagga.vaxel.aktiv === 'Flaggor' && q.flagga.lage === 'flagga' && q.flagga.video === 'flagga'
+      && q.flagga.topplista === 'seterra-game' && q.flagga.blixt.join() === ',0,false'),
+    JSON.stringify(quiz));
+  const tur = await c.p.evaluate("SPEL_TOUR.filter(s => !s.om || s.om()).map(s => s.text).join(' | ')");
+  ok('v115: spelgenomgången nämner varken Huvudstäder eller Flaggblixt (Flaggor på egna ben)',
+    !/Huvudstäder|huvudstad|Flaggblixt/.test(tur) && tur.includes('Du kan också välja Flaggor! Då lägger jag') && !tur.includes('Eller välj Flaggor'), tur.slice(0, 300));
+  ok('v115: huvudstader.json hämtas inte, och sidan har inga JS-fel',
+    !c.urls.some(u => u.includes('huvudstader.json')) && jsFel(c.fel).length === 0, jsFel(c.fel).join(' | ').slice(0, 200));
+  await c.ctx.close();
+
+  // D: ?visa=allt visar allt igen och minns det; ?visa=normal tar bort det
+  const d = await ren('/glob.html?region=sydamerika&visa=allt');
+  await d.p.waitForFunction(iRegion('sydamerika') + " && typeof flaggblixt !== 'undefined'", null, { timeout: 45000 });
+  await d.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+  await d.p.evaluate(`document.querySelector('.mode-btn[data-mode="seterra"]').click()`);
+  await d.p.waitForFunction('!!seterraTarget', null, { timeout: 10000 });
+  await d.p.waitForTimeout(300);
+  const allt = await d.p.evaluate(`({ visaAllt: SPRAK.visaAllt, sparat: localStorage.getItem('visa-allt'),
+    brytare: ['huvudstader', 'usa', 'flaggblixt'].map(n => SPRAK.slappt(n)).join(), hs: HUVUDSTAD.size,
+    vaxel: ${VAXEL}('#fraga-val'), usaKnapp: !!document.querySelector('.start-knappar a[href="?region=usa"]'),
+    blixt: typeof window.flaggblixt?.oppna })`);
+  await d.p.goto(BASE + '/glob.html?region=usa', { waitUntil: 'domcontentloaded' });
+  await d.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
+  const allUsa = await d.p.evaluate("({ antal: COUNTRIES.length, visaAllt: SPRAK.visaAllt })");
+  await d.p.goto(BASE + '/glob.html?visa=normal', { waitUntil: 'domcontentloaded' });
+  await d.p.waitForFunction(startKlar, null, { timeout: 45000 });
+  const normal = await d.p.evaluate(`({ visaAllt: SPRAK.visaAllt, sparat: localStorage.getItem('visa-allt'),
+    usaKnapp: !!document.querySelector('.start-knappar a[href="?region=usa"]'), blixt: window.flaggblixt })`);
+  ok('v115: ?visa=allt visar Huvudstäder, USA och Flaggblixt och minns det, ?visa=normal döljer dem igen',
+    allt.visaAllt === true && allt.sparat === '1' && allt.brytare === 'true,true,true' && allt.hs > 0
+    && allt.vaxel.syns.join() === 'Länder,Huvudstäder,Flaggor' && allt.usaKnapp && allt.blixt === 'function'
+    && allUsa.antal === 50 && allUsa.visaAllt === true
+    && normal.visaAllt === false && normal.sparat === null && !normal.usaKnapp && normal.blixt === null && jsFel(d.fel).length === 0,
+    JSON.stringify({ allt, allUsa, normal }) + ' ' + jsFel(d.fel).join(' | ').slice(0, 200));
+  await d.ctx.close();
+
+  // E: engelska sajten — det riktiga bygget (allusstates.html) har kvar USA
+  const fs = await import('node:fs'), pth = await import('node:path'), os = await import('node:os'), url = await import('node:url');
+  const { execFileSync } = await import('node:child_process');
+  const rot = pth.join(pth.dirname(url.fileURLToPath(import.meta.url)), '..');
+  const tmp = fs.mkdtempSync(pth.join(os.tmpdir(), 'sajt-'));
+  fs.mkdirSync(pth.join(tmp, 'tools', 'sajter'), { recursive: true });
+  for (const f of ['glob.html', 'tools/make-sajt-html.mjs', 'tools/sajter/allusstates-head.html']) fs.copyFileSync(pth.join(rot, f), pth.join(tmp, f));
+  execFileSync(process.execPath, [pth.join(tmp, 'tools', 'make-sajt-html.mjs')], { stdio: 'pipe' });
+  const enHtml = fs.readFileSync(pth.join(tmp, 'allusstates.html'), 'utf8');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const e = await ren('/allusstates.html', LS, enHtml);
+  await e.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
+  const eng = await e.p.evaluate(`({ id: SPRAK.id, lang: SPRAK.lang, visaAllt: SPRAK.visaAllt, antal: COUNTRIES.length,
+    brytare: ['huvudstader', 'usa', 'flaggblixt'].map(n => SPRAK.slappt(n)).join(), tillat: SPRAK.tillat('usa'),
+    start: document.body.classList.contains('startlage'), rubrik: document.querySelector('header h1').textContent,
+    sok: location.search })`);
+  ok('v115: engelska sajten (allusstates.html ur make-sajt-html) har kvar USA:s 50 delstater, utan ?visa=allt',
+    eng.id === 'allusstates' && eng.lang === 'en' && eng.visaAllt === false && eng.antal === 50 && eng.brytare === 'true,true,true'
+    && eng.tillat === true && !eng.start && jsFel(e.fel).length === 0,
+    JSON.stringify(eng) + ' ' + jsFel(e.fel).join(' | ').slice(0, 200));
+  for (const s of sidor) await s.close().catch(() => {});
+} catch (e) {
+  ok('v115: släppbrytarna', false, String(e && e.stack || e).slice(0, 300));
 }
 
 const fails = results.filter(r => !r.pass);

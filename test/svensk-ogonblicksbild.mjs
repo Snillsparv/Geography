@@ -63,7 +63,9 @@ const INIT = (ls) => `(() => {
   try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
   ${Object.entries(ls).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n')}
 })()`;
-const BAS_LS = { 'rundtur-klar': '1', 'kakval': 'nej', 'feedback-tips-klar': '1', 'speltur-klar': '1' };
+// visa-allt: ?visa=allt-läget (sprak.js SLAPPT), så att USA och allt annat
+// som inte är släppt på svenska sajten än också jämförs
+const BAS_LS = { 'rundtur-klar': '1', 'kakval': 'nej', 'feedback-tips-klar': '1', 'speltur-klar': '1', 'visa-allt': '1' };
 
 // tider och tidsberoende siffror varierar mellan körningar
 const norm = s => String(s ?? '')

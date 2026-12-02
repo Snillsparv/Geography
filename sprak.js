@@ -1,3 +1,30 @@
+// ══════════════════════════════════════════════════════════════════════════
+// SLÄPPT PÅ SVENSKA SAJTEN
+// Här, och bara här, slås det på som är färdigt i koden men inte släppt på
+// jonasgeografi.se än. false = borta för besökarna: knappar, texter, länkar,
+// filmer och medaljer, och sparade val från tidigare besök faller tillbaka
+// (Länder, startsidan). Byt till true när det ska ut, bumpa versionen (V i
+// glob-spel.js och alla ?v= i glob.html) och kör test/regress.mjs.
+// Gäller bara svenska sajten: engelska allusstates har det den har.
+//
+//   huvudstader  Huvudstäder i Utforska och quizen: växlarnas knapp, landets
+//                huvudstadsruta, ▶-filmen med 🏛️, medaljerna, rundturens steg
+//                (glob-spel.js hämtar då inte ens assets/huvudstader.json)
+//   usa          regionen USA:s delstater: startknappen, ?region=usa och
+//                kompisutmaningar på USA (SPRAK.tillat)
+//   flaggblixt   Flaggblixt, säg flaggans land på en minut (flaggblixt.js)
+//
+// Se allt ändå (förhandsvisningar, testerna, Jonas): lägg till ?visa=allt i
+// adressen. Valet sparas i webbläsaren (localStorage 'visa-allt') tills
+// ?visa=normal. Koden frågar SPRAK.slappt('usa') osv.; test/regress.mjs kör
+// med ?visa=allt-läget påslaget utom i sina egna tester av brytarna.
+// ══════════════════════════════════════════════════════════════════════════
+const SLAPPT = {
+  huvudstader: false,
+  usa: false,
+  flaggblixt: false,
+};
+
 // ──────────────────────────────────────────────────────────────────────────
 // Språk och webbplats: jonasgeografi (svenska) eller allusstates (engelska,
 // bara USA). Laddas först i <head>, före kakor.js och glob-spel.js, som
@@ -62,7 +89,21 @@
   // datan; på engelska slås namnet upp på nyckeln (art-regions.json key)
   P.landnamn = (key, sv) => (P.lang === 'sv' ? sv
     : (window.SPRAK_EN && window.SPRAK_EN.landnamn && window.SPRAK_EN.landnamn[key]) || sv);
-  P.tillat = r => !P.regioner || P.regioner.includes(r);
+  // Släppbrytarna (SLAPPT överst i filen). ?visa=allt sparas tills
+  // ?visa=normal; utan localStorage (privat läge) gäller bara adressen.
+  let visaAllt = false;
+  try {
+    const q = new URLSearchParams(location.search).get('visa');
+    if (q === 'allt') localStorage.setItem('visa-allt', '1');
+    else if (q === 'normal') localStorage.removeItem('visa-allt');
+    visaAllt = localStorage.getItem('visa-allt') === '1';
+  } catch (e) { visaAllt = new URLSearchParams(location.search).get('visa') === 'allt'; }
+  P.visaAllt = visaAllt;
+  // syns funktionen här? Alltid på engelska sajten (brytarna gäller svenskan)
+  P.slappt = namn => P.lang !== 'sv' || visaAllt || SLAPPT[namn] !== false;
+  // regionen finns på sajten: engelskan har bara usa, svenskan har usa
+  // först när den är släppt
+  P.tillat = r => (!P.regioner || P.regioner.includes(r)) && (r !== 'usa' || P.slappt('usa'));
   // Översätter markup med data-t (texten), data-t-html (innerHTML, nyckeln
   // i attributet) och data-t-title/-placeholder/-alt/-aria-label. Nyckeln
   // är elementets svenska text (blanksteg hopslagna) om attributet är tomt.

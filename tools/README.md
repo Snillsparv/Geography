@@ -333,6 +333,18 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
 - Testa lokalt: `firebase emulators:start --only hosting` serverar `sv` och
   `en` på var sin port (emulatorn bryr sig inte om `ignore`).
 
+### Släppt på svenska sajten (SLAPPT i sprak.js)
+
+Det som är färdigt i koden men inte släppt på jonasgeografi.se än slås på
+på ett enda ställe: `SLAPPT` överst i `sprak.js` (just nu `huvudstader`,
+`usa` och `flaggblixt`, alla `false`). Avslaget syns det inte alls för
+besökarna, och sparade val från förr faller tillbaka till Länder och
+startsidan. Engelska sajten påverkas inte. Förhandsvisningar och lokala
+servrar visar sajten som den är släppt: lägg till `?visa=allt` i adressen
+för att se allt (sparas i webbläsaren tills `?visa=normal`).
+`test/regress.mjs` kör med `?visa=allt`-läget påslaget, utom i sina egna
+tester av brytarna (v115).
+
 Debugging: `--window z:x0:y0[:x1:y1]` renders only that tile range
 (combine with `--save DIR` and inspect the webp files directly).
 
