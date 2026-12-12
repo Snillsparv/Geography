@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '118';
+const V = '119';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -5178,7 +5178,7 @@ function forsokInstallTips() {
 }
 
 // v115: nu finns flaggorna! Återvändare får veta det en gång, före de andra
-// notiserna. Nya besökare möter flaggorna i spelgenomgången (SPEL_TOUR),
+// notiserna (sedan v119 efter huvudstadsnyheten). Nya besökare möter flaggorna i spelgenomgången (SPEL_TOUR),
 // så när den gåtts klart behövs ingen notis (nastaSteg). Bara svenska sajten.
 // Länken går till flaggalleriet och räknas som att notisen är sedd.
 const FLAGG_TIPS = [
@@ -5195,6 +5195,33 @@ function startaFlaggTips(vidSlut) {
   return true;
 }
 
+// v119: nu finns huvudstäderna (släppta 12 december, v118)! Som
+// flaggnyheten: återvändare får veta det en gång, först av notiserna (den
+// nyaste nyheten), och en klar spelgenomgång som visade huvudstadssteget
+// räknas som sedd nyhet (nastaSteg). Bara svenska sajten och bara när
+// huvudstäderna finns. Länken öppnar Sydamerika (där Jonas
+// huvudstadsfilm finns) i Utforska med Huvudstäder valt, och räknas som
+// att notisen är sedd.
+const HUVUDSTAD_TIPS = [
+  { stor: true, bild: 'assets/jonas/stark.webp', knapp: 'Tack, bra att veta!',
+    lank: { text: 'Visa huvudstäderna!', href: '?region=sydamerika',
+      innan: () => { try { localStorage.setItem('utforska-fraga', 'huvudstad'); } catch (e) {} } },
+    text: 'Psst — en nyhet! Nu kan du lära dig alla världens huvudstäder här, med mina minnesregler som ledtrådar. Välj en världsdel och tryck på Huvudstäder!' },
+];
+function startaHuvudstadTips(vidSlut) {
+  if (SPRAK.lang !== 'sv' || !SPRAK.slappt('huvudstader') || HUVUDSTAD.size === 0) return false;
+  if (localStorage.getItem('huvudstad-tips-klar')) return false;
+  // den som redan valt Huvudstäder (v118, före notisen) vet om dem
+  if (localStorage.getItem('utforska-fraga') === 'huvudstad' || localStorage.getItem('quiz-fraga') === 'huvudstad') {
+    localStorage.setItem('huvudstad-tips-klar', '1');
+    return false;
+  }
+  if (!document.body.classList.contains('startlage')) return false;
+  if (introOverlay.style.display !== 'none') return false;   // annan tur igång
+  startaTour(HUVUDSTAD_TIPS, 'huvudstad-tips-klar', vidSlut);
+  return true;
+}
+
 // återvändarnas korta engångsnotiser — en i taget, aldrig två på varandra
 function startaStartNotiser() {
   installTipsVantar = true;
@@ -5205,11 +5232,18 @@ function startaStartNotiser() {
     });
     if (!visarFeedback) forsokInstallTips();
   };
-  const visarFlaggor = startaFlaggTips(() => {
+  const flaggor = () => {
+    const visarFlaggor = startaFlaggTips(() => {
+      introOverlay.style.display = 'none';
+      resten();
+    });
+    if (!visarFlaggor) resten();
+  };
+  const visarHuvudstader = startaHuvudstadTips(() => {
     introOverlay.style.display = 'none';
-    resten();
+    flaggor();
   });
-  if (!visarFlaggor) resten();
+  if (!visarHuvudstader) flaggor();
 }
 
 // spelvyns genomgång: förklarar lägena första gången man är inne.
@@ -5238,8 +5272,10 @@ const SPEL_TOUR = [
     bild: 'assets/jonas/stark.webp', plats: underKnappen,
     text: SPRAK.t('Klassiskt Quiz är den riktiga utmaningen: inga bilder! Minst 80 % ger en stämpel i Jorden runt-resan — och 100 % ger ett diplom!') },
   // bara svenska sajten (texten översätts inte) och där huvudstäderna finns
+  // (huvudstadSteg: en klar genomgång med det här steget räknas som sedd
+  // huvudstadsnyhet, nastaSteg)
   { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
-    om: () => HUVUDSTAD.size > 0 && aktivSlug !== 'usa',
+    om: () => HUVUDSTAD.size > 0 && aktivSlug !== 'usa', huvudstadSteg: true,
     bild: 'assets/jonas/kul.webp', plats: underKnappen,
     text: 'Du kan också välja Huvudstäder! I Utforska upptäcker du städerna. I Bildquiz säger jag en huvudstad och du klickar på den vita cirkeln där staden ligger, och i Klassiskt Quiz klickar du på landet. Min minnesregel för huvudstaden finns som ledtråd!' },
   // Flaggor: bara svenska sajten, inte bland delstaterna. Pekar på
@@ -5311,7 +5347,7 @@ function visaTourSteg() {
   if (s.bild) introJonas.src = s.bild;
   introText.textContent = s.text;
   introNasta.textContent = s.knapp || SPRAK.t('Nästa');
-  // notis med länk (FLAGG_TIPS): länken är huvudknappen och får fokus
+  // notis med länk (FLAGG_TIPS, HUVUDSTAD_TIPS): länken är huvudknappen och får fokus
   introOverlay.classList.toggle('lank', !!s.lank);
   introLank.hidden = !s.lank;
   if (s.lank) {
@@ -5406,8 +5442,12 @@ function nastaSteg() {
     localStorage.setItem(tourNyckel, '1');
     // hela rundturen visar redan feedbackknappen — då behövs ingen notis sen
     if (tourNyckel === 'rundtur-klar') localStorage.setItem('feedback-tips-klar', '1');
-    // spelgenomgången berättar om flaggorna — då behövs ingen flaggnotis
-    if (tourNyckel === 'speltur-klar' && SPRAK.lang === 'sv') localStorage.setItem('flagg-tips-klar', '1');
+    // spelgenomgången berättar om flaggorna — då behövs ingen flaggnotis,
+    // och om huvudstäderna när det steget visades — då ingen huvudstadsnotis
+    if (tourNyckel === 'speltur-klar' && SPRAK.lang === 'sv') {
+      localStorage.setItem('flagg-tips-klar', '1');
+      if (aktivTour.some(s => s.huvudstadSteg && (!s.om || s.om()))) localStorage.setItem('huvudstad-tips-klar', '1');
+    }
     snurrLas = false;
     if (tourSlut) tourSlut();
     else introOverlay.style.display = 'none';
@@ -5431,8 +5471,13 @@ function spelTourVidBehov() {
 }
 
 introNasta.addEventListener('click', nastaSteg);
-// länken i en notis (flaggalleriet): notisen är sedd, sen går länken dit
-introLank.addEventListener('click', () => localStorage.setItem(tourNyckel, '1'));
+// länken i en notis (flaggalleriet, huvudstäderna): notisen är sedd, stegets
+// innan() får förbereda (huvudstäderna: Utforska med Huvudstäder valt), sen
+// går länken dit
+introLank.addEventListener('click', () => {
+  localStorage.setItem(tourNyckel, '1');
+  aktivTour[tourSteg]?.lank?.innan?.();
+});
 introHoppa.addEventListener('click', () => {
   localStorage.setItem(tourNyckel, '1');
   introOverlay.style.display = 'none';
