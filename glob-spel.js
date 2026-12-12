@@ -6,9 +6,9 @@
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
 //
-// Det som är färdigt men inte släppt på svenska sajten än (Huvudstäder,
-// USA:s delstater, Flaggblixt) slås på på ETT ställe: SLAPPT överst i
-// sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
+// Det som är färdigt men inte släppt på svenska sajten än (USA:s
+// delstater, Flaggblixt; Huvudstäderna släpptes i v118) slås på på ETT
+// ställe: SLAPPT överst i sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
 // ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
 
@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '116';
+const V = '118';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
