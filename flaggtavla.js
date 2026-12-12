@@ -27,6 +27,17 @@
 //    stund på tavlan (tills man har vänt en hittad flagga en gång).
 //    Poäng, tid, rätt, fel och framstegen står överst på tavlan. Panelen
 //    har frågan (namnet och Visa ledtråd) fäst överst och svaret under.
+//    Sist i siffrornas rad står vippan "Hittade flaggor längst ner" (av
+//    från början, sparas i 'flaggtavla-hittade-sist'): på flyttas varje
+//    hittad flagga längst ner på tavlan, efter de som hittats före den, och
+//    de som är kvar står överst i sin blandade ordning — man skrollar mindre
+//    ju längre man kommer. Den hittade står först kvar en stund (gröna ramen
+//    och ✓; Bildquiz: tills den vänts till minnesbilden), bleknar sedan bort
+//    där den stod, och flaggorna efter den glider ett steg framåt. Ett klick
+//    där den nyss stod är inget svar på grannen som glidit in. Slås vippan på
+//    eller av mitt i rundan ordnas tavlan om direkt (av: tillbaka till
+//    blandningen). Tangentbordet tappar inte platsen: fokus går till flaggan
+//    som tar den hittades plats.
 //  Utforska: flaggorna i bokstavsordning med namnet under. Ett klick öppnar
 //    landets kort (som börjar med rutan Flaggan) och räknas som utforskat —
 //    som ett klick på globen — och vänder flaggan till minnesbilden; ett
@@ -97,6 +108,18 @@ window.flaggtavla = (() => {
   vink.setAttribute('aria-hidden', 'true');
   vink.textContent = 'Klicka på en hittad flagga för att vända den';
   status.appendChild(vink);
+  // "Hittade flaggor längst ner": en vippa sist i siffrornas rad
+  const SIST_NYCKEL = 'flaggtavla-hittade-sist';
+  let hittadeSist = false;
+  try { hittadeSist = localStorage.getItem(SIST_NYCKEL) === '1'; } catch (e) { /* privat läge */ }
+  const sistKnapp = document.createElement('button');
+  sistKnapp.type = 'button';
+  sistKnapp.className = 'ts-sist';
+  sistKnapp.setAttribute('role', 'switch');
+  sistKnapp.setAttribute('aria-checked', String(hittadeSist));
+  sistKnapp.title = 'Flytta hittade flaggor längst ner, så att de som är kvar står överst';
+  sistKnapp.innerHTML = '<span class="ts-vippa" aria-hidden="true"></span><span>Hittade flaggor längst ner</span>';
+  status.insertBefore(sistKnapp, vink);
   const rutnat = document.createElement('div');
   rutnat.className = 'tavla-rutnat';
   rutnat.setAttribute('role', 'group');
@@ -311,8 +334,18 @@ window.flaggtavla = (() => {
     if (!b || !rutnat.contains(b)) return;
     const c = aktivByGid.get(+b.dataset.gid);
     if (!c) return;
-    if (lage === 'utforska') utforskaKlick(c, b);
-    else quizKlick(c, b);
+    if (lage === 'utforska') return utforskaKlick(c, b);
+    // Hittade flaggor sist: ett klick där den hittade flaggan nyss stod (man
+    // ville vända den) eller ett Enter på flaggan som fick fokus efter flytten
+    // är inget svar på grannen som glidit in
+    // (Platsen räknas i tavlans innehåll, så ett tryck efter att man rullat
+    // vidare räknas som vanligt.)
+    if (flytt && !b.classList.contains('hittad') && performance.now() - flytt.nar < FLYTT_SKYDD_MS) {
+      const p = iTavlan(e.clientX, e.clientY), r = flytt.rekt;
+      if (e.detail === 0 ? b === flytt.fokus
+        : p.x >= r.x0 - 4 && p.x <= r.x1 + 4 && p.y >= r.y0 - 4 && p.y <= r.y1 + 4) return;
+    }
+    quizKlick(c, b);
   });
   // Minnesbilden ritas i förväg när ett klick är på väg (pekaren stannar på
   // en vändbar flagga, ett tryck börjar, tangentbordet når den), så att
@@ -397,6 +430,130 @@ window.flaggtavla = (() => {
       if (!bildlage) ledigt(() => forladda(b));
     });
     if (bildlage) vand(c, b, true);
+    if (hittadeSist) planeraSist(b);
+  }
+
+  // ── Hittade flaggor sist ──
+  sistKnapp.addEventListener('click', () => {
+    hittadeSist = !hittadeSist;
+    try { localStorage.setItem(SIST_NYCKEL, hittadeSist ? '1' : '0'); } catch (e) { /* privat läge */ }
+    sistKnapp.setAttribute('aria-checked', String(hittadeSist));
+    window.kakSpara?.('flaggor_hittade_sist', { pa: hittadeSist });
+    ordna();
+  });
+  const lugn = matchMedia('(prefers-reduced-motion: reduce)');
+  const rorlig = () => !lugn.matches && !tavla.hidden && typeof Element.prototype.animate === 'function';
+  // rutornas platser nu, för dem som syns eller ligger nära (en halv tavla
+  // ovanför och under): bara de glider, resten byter plats direkt
+  function platser() {
+    const tr = tavla.getBoundingClientRect(), marg = tr.height / 2;
+    const m = new Map();
+    for (const b of rutnat.children) {
+      const r = b.getBoundingClientRect();
+      if (r.bottom > tr.top - marg && r.top < tr.bottom + marg) m.set(b, r);
+    }
+    return m;
+  }
+  // från de gamla platserna till de nya (FLIP)
+  function glid(fore) {
+    for (const [b, r] of fore) {
+      if (!b.isConnected) continue;
+      const n = b.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      b.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 320, delay: 80, easing: 'cubic-bezier(.25, .8, .3, 1)', fill: 'backwards' });
+    }
+  }
+  // den hittade flaggan bleknar bort där den stod: en kopia utan klick,
+  // namn eller gid (den riktiga står redan längst ner)
+  function spoke(b, r) {
+    const tr = tavla.getBoundingClientRect();
+    const k = b.cloneNode(true);
+    k.removeAttribute('data-gid');
+    k.removeAttribute('title');
+    k.removeAttribute('aria-label');
+    k.classList.add('tavla-spoke');
+    k.setAttribute('aria-hidden', 'true');
+    k.tabIndex = -1;
+    k.inert = true;
+    k.style.left = (r.left - tr.left - tavla.clientLeft + tavla.scrollLeft) + 'px';
+    k.style.top = (r.top - tr.top - tavla.clientTop + tavla.scrollTop) + 'px';
+    tavla.appendChild(k);
+    const a = k.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.82)' }],
+      { duration: 340, delay: 140, easing: 'ease-in', fill: 'both' });
+    a.onfinish = a.oncancel = () => k.remove();
+  }
+  // En hittad flagga står kvar en stund på sin plats (den gröna ramen och ✓
+  // hinner synas, och ett dubbelklick träffar den och inte grannen som
+  // annars glider in), i Bildquiz tills den vänts till minnesbilden. Sedan
+  // flyttas den längst ner.
+  const SIST_MS = 600, SIST_BILD_MS = 1500;
+  const vantar = new Set();      // hittade rutor som ännu står kvar på sin plats
+  let flytt = null;              // senaste flytten: { nar, rekt, fokus } (se klicken)
+  const FLYTT_SKYDD_MS = 450;    // så länge klicken ovan skyddas efter en flytt
+  // En punkt på skärmen i tavlans innehåll (oberoende av hur den rullats)
+  function iTavlan(x, y) {
+    const t = tavla.getBoundingClientRect();
+    return { x: x - t.left + tavla.scrollLeft, y: y - t.top + tavla.scrollTop };
+  }
+  function planeraSist(b) {
+    vantar.add(b);
+    setTimeout(() => {
+      vantar.delete(b);
+      if (hittadeSist && b.isConnected && rutor.get(+b.dataset.gid) === b) ordna(b);
+    }, bildlage ? SIST_BILD_MS : SIST_MS);
+  }
+  // tavlans ordning: de som är kvar i blandningens ordning, och (på) de
+  // hittade efter dem i den ordning de hittades
+  function onskad() {
+    const lista = ordning.map(c => rutor.get(c.gid)).filter(Boolean);
+    if (lista.length !== rutor.size) return null;
+    if (!hittadeSist) return lista;
+    const klar = b => b.classList.contains('hittad') && !vantar.has(b);
+    return lista.filter(b => !klar(b)).concat(lista.filter(klar).sort((x, y) => x.hittadNar - y.hittadNar));
+  }
+  // Ordnar tavlan, med glidning. flyttad: rutan som just ska längst ner —
+  // den bleknar bort där den stod, och står resten redan rätt flyttas bara
+  // den (de andra rutornas vändningar och blinkningar får hållas). Utan:
+  // vippan slogs på eller av, hela tavlan ordnas om.
+  function ordna(flyttad) {
+    if (lage !== 'quiz' || !rutor.size) return;
+    const lista = onskad();
+    if (!lista) return;
+    const nu = [...rutnat.children];
+    if (lista.every((b, i) => nu[i] === b)) return;
+    const fokus = rutnat.contains(document.activeElement) ? document.activeElement : null;
+    // tangentbordet: fokus till flaggan som tar den hittades plats (eller
+    // närmaste kvarvarande före den)
+    let ersatt = null;
+    if (flyttad && fokus === flyttad) {
+      const ledig = x => !x.classList.contains('hittad');
+      for (let x = flyttad.nextElementSibling; x && !ersatt; x = x.nextElementSibling) if (ledig(x)) ersatt = x;
+      for (let x = flyttad.previousElementSibling; x && !ersatt; x = x.previousElementSibling) if (ledig(x)) ersatt = x;
+    }
+    const fore = rorlig() ? platser() : null;
+    if (flyttad) {
+      const r = (fore && fore.get(flyttad)) || flyttad.getBoundingClientRect();
+      if (fore && fore.has(flyttad)) spoke(flyttad, r);
+      const a = iTavlan(r.left, r.top), z = iTavlan(r.right, r.bottom);
+      flytt = { nar: performance.now(), rekt: { x0: a.x, y0: a.y, x1: z.x, y1: z.y }, fokus: ersatt };
+    }
+    const utan = a => flyttad ? a.filter(b => b !== flyttad) : a;
+    const ovriga = utan(nu);
+    if (flyttad && utan(lista).every((b, i) => ovriga[i] === b)) {
+      rutnat.insertBefore(flyttad, lista[lista.indexOf(flyttad) + 1] || null);
+    } else {
+      let ref = rutnat.firstElementChild;
+      for (const b of lista) {
+        if (b === ref) ref = ref.nextElementSibling;
+        else rutnat.insertBefore(b, ref);
+      }
+    }
+    const nyFokus = ersatt || fokus;
+    if (nyFokus && document.activeElement !== nyFokus) nyFokus.focus({ preventScroll: true });
+    if (!fore) return;
+    fore.delete(flyttad);
+    glid(fore);
   }
 
   // Första gången i en runda som en hittad flagga går att vända: ett tips
