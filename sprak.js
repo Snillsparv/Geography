@@ -9,7 +9,8 @@
 //
 //   huvudstader  Huvudstäder i Utforska och quizen: växlarnas knapp, landets
 //                huvudstadsruta, ▶-filmen med 🏛️, medaljerna, rundturens steg
-//                (glob-spel.js hämtar då inte ens assets/huvudstader.json)
+//                (glob-spel.js hämtar då inte ens assets/huvudstader.json).
+//                Släppt 12 december 2026 (v118).
 //   usa          regionen USA:s delstater: startknappen, ?region=usa och
 //                kompisutmaningar på USA (SPRAK.tillat)
 //   flaggblixt   Flaggblixt, säg flaggans land på en minut (flaggblixt.js)
@@ -20,7 +21,7 @@
 // med ?visa=allt-läget påslaget utom i sina egna tester av brytarna.
 // ══════════════════════════════════════════════════════════════════════════
 const SLAPPT = {
-  huvudstader: false,
+  huvudstader: true,
   usa: false,
   flaggblixt: false,
 };
