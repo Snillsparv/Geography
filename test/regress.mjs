@@ -2477,7 +2477,10 @@ try {
   const klar = "document.getElementById('spel-load').style.display === 'none' && HUVUDSTAD.size > 0 && !!map.getLayer('stad-mal') && !!aktivSlug";
   const UTF_TEXTER = {
     land: ['Klicka på ett land på globen<br>för att se dess form och<br>läsa om det!', 'Klicka på ett land'],
-    huvudstad: ['Klicka på en vit cirkel<br>för att upptäcka huvudstaden!', 'Klicka på en vit cirkel för att upptäcka huvudstaden'],
+    // (v121: en kort rad för låga telefoner och videolänken, CSS väljer)
+    huvudstad: ['<span class="hs-tips-lang">Klicka på en vit cirkel<br>för att upptäcka huvudstaden!</span>'
+      + '<span class="hs-tips-kort">Klicka på en vit cirkel!</span><br><button type="button" class="hs-video-lank">Se en video om hur det funkar.</button>',
+      'Klicka på en vit cirkel för att upptäcka huvudstaden'],
     flagga: ['Klicka på en flagga<br>för att läsa om landet<br>och se Jonas minnesbild!', 'Klicka på en flagga'],
   };
   const still = [];
@@ -4933,6 +4936,7 @@ try {
       lank: l.hidden ? null : l.textContent, href: l.getAttribute('href'), fokus: document.activeElement === l,
       nasta: n.textContent, hoppa: getComputedStyle(document.getElementById('intro-hoppa')).display,
       bild: document.getElementById('intro-jonas').getAttribute('src'),
+      video: document.getElementById('intro-video').hidden ? null : document.getElementById('intro-video').textContent,
       klar: localStorage.getItem('huvudstad-tips-klar'), flaggKlar: localStorage.getItem('flagg-tips-klar') }; })()`;
   const jsFel = f => f.filter(e => !/firebase/i.test(e));
   const startKlar = "document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map && map.isStyleLoaded()";
@@ -4952,7 +4956,7 @@ try {
   ok('v119: återvändare får huvudstadsnyheten en gång (länken är huvudknappen och har fokus), Tack stänger och den kommer inte igen',
     a1.uppe && /alla världens huvudstäder/.test(a1.text) && /^Psst/.test(a1.text) && /Huvudstäder/.test(a1.text)
     && a1.lank === 'Visa huvudstäderna!' && a1.href === '?region=sydamerika' && a1.fokus && a1.nasta === 'Tack, bra att veta!'
-    && a1.hoppa === 'none' && /stark\.webp/.test(a1.bild) && !a1.klar
+    && a1.hoppa === 'none' && /stark\.webp/.test(a1.bild) && a1.video === 'Se en video om hur det funkar.' && !a1.klar
     && !a2.uppe && a2.klar === '1' && !a3.uppe && jsFel(a.fel).length === 0,
     JSON.stringify({ a1, a2: [a2.uppe, a2.klar], a3: a3.uppe, fel: jsFel(a.fel) }).slice(0, 500));
   await a.ctx.close();
@@ -5069,6 +5073,134 @@ try {
   for (const ctx of sidor) await ctx.close().catch(() => {});
 } catch (e) {
   ok('v119: huvudstadsnyheten', false, String(e && e.stack || e).slice(0, 300));
+}
+
+// ── v121: "Se en video om hur det funkar." (Jonas) ──
+// Där huvudstäderna tipsas om (huvudstadsnyheten, spelgenomgångens
+// huvudstadssteg) och i Utforskas tips när man går in på Huvudstäder finns
+// en länk till hans huvudstadsvideo (Sydamerika), som spelas i sidans
+// videoruta. I en ensam notis räknas notisen som sedd och resten av
+// notiserna väntar till nästa besök; i en rundtur ligger videon ovanpå och
+// turen står kvar. Andra notiser och steg har ingen videolänk.
+try {
+  const sidor = [];
+  const ny = async (sok, init, { w = 1100, h = 750, mobil = false } = {}) => {
+    const ctx = await utanVisaAllt({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(mobil ? { isMobile: true, hasTouch: true } : {}) });
+    sidor.push(ctx);
+    const p = await ctx.newPage();
+    const fel = [];
+    p.on('pageerror', e => fel.push(String(e)));
+    await p.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+    if (init) await p.addInitScript('try { ' + init + ' } catch (e) {}');
+    await p.goto(BASE + sok, { waitUntil: 'domcontentloaded' });
+    return { p, fel, ctx };
+  };
+  const UPPE = "document.getElementById('intro-overlay').style.display !== 'none'";
+  const LAGE = `({ uppe: ${UPPE}, text: document.getElementById('intro-text').textContent,
+    video: document.getElementById('intro-video').hidden ? null : document.getElementById('intro-video').textContent,
+    modal: document.getElementById('video-modal').style.display, src: document.getElementById('video-iframe').getAttribute('src') || '',
+    hsKlar: localStorage.getItem('huvudstad-tips-klar'), flaggKlar: localStorage.getItem('flagg-tips-klar') })`;
+  const jsFel = f => f.filter(e => !/firebase/i.test(e));
+  const startKlar = "document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map && map.isStyleLoaded()";
+  const ATER = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1');";
+
+  // A: huvudstadsnyheten har länken, flaggnyheten efter den har ingen
+  const a = await ny('/glob.html', ATER);
+  await a.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  const a1 = await a.p.evaluate(LAGE);
+  await a.p.click('#intro-nasta');
+  await a.p.waitForTimeout(400);
+  const a2 = await a.p.evaluate(LAGE);
+  ok('v121: huvudstadsnyheten har "Se en video om hur det funkar.", flaggnyheten efter den har ingen videolänk',
+    /alla världens huvudstäder/.test(a1.text) && a1.video === 'Se en video om hur det funkar.'
+    && a2.uppe && /alla världens flaggor/.test(a2.text) && a2.video === null && jsFel(a.fel).length === 0,
+    JSON.stringify({ a1, a2 }).slice(0, 400));
+  await a.ctx.close();
+
+  // B: länken i nyheten spelar videon; nyheten är sedd, flaggnyheten väntar till nästa besök
+  const b = await ny('/glob.html', ATER);
+  await b.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  await b.p.click('#intro-video');
+  await b.p.waitForTimeout(2500);
+  const b1 = await b.p.evaluate(LAGE);
+  await b.p.click('#video-stang');
+  await b.p.waitForTimeout(1500);
+  const b2 = await b.p.evaluate(LAGE);
+  await b.p.reload({ waitUntil: 'domcontentloaded' });
+  await b.p.waitForFunction(UPPE, null, { timeout: 45000 });
+  const b3 = await b.p.evaluate(LAGE);
+  ok('v121: nyhetens videolänk spelar huvudstadsvideon i videorutan, nyheten räknas som sedd och flaggnyheten kommer nästa besök',
+    !b1.uppe && b1.modal === 'flex' && /\/embed\/XXEq3nzAEWc\?/.test(b1.src) && b1.hsKlar === '1' && !b1.flaggKlar
+    && !b2.uppe && b2.modal === 'none' && b3.uppe && /alla världens flaggor/.test(b3.text) && jsFel(b.fel).length === 0,
+    JSON.stringify({ b1, b2: [b2.uppe, b2.modal], b3: b3.text.slice(0, 50) }).slice(0, 400));
+  await b.ctx.close();
+
+  // C: spelgenomgången: bara huvudstadssteget har länken; videon ligger
+  // ovanpå och turen står kvar på samma steg
+  const c = await ny('/glob.html?region=sydamerika', ATER + " localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('huvudstad-tips-klar','1');");
+  await c.p.waitForFunction("document.getElementById('spel-load').style.display === 'none' && aktivSlug === 'sydamerika'", null, { timeout: 45000 });
+  await c.p.waitForFunction(UPPE, null, { timeout: 20000 });
+  const steg = [];
+  let fore = null, efter = null, slut = null;
+  for (let i = 0; i < 12 && await c.p.evaluate(UPPE); i++) {
+    const l = await c.p.evaluate(LAGE);
+    steg.push({ hs: l.text.startsWith('Du kan också välja Huvudstäder!'), video: l.video });
+    if (l.video && !fore) {
+      fore = l;
+      await c.p.click('#intro-video');
+      await c.p.waitForTimeout(800);
+      efter = await c.p.evaluate(LAGE);
+      await c.p.click('#video-stang');
+      await c.p.waitForTimeout(400);
+      slut = await c.p.evaluate(LAGE);
+    }
+    await c.p.click('#intro-nasta'); await c.p.waitForTimeout(250);
+  }
+  ok('v121: spelgenomgångens huvudstadssteg (och bara det) har videolänken; videon ligger ovanpå och turen står kvar',
+    steg.filter(x => x.video).length === 1 && steg.every(x => !!x.video === x.hs) && fore && fore.video === 'Se en video om hur det funkar.'
+    && efter.uppe && efter.modal === 'flex' && /XXEq3nzAEWc/.test(efter.src) && efter.text === fore.text
+    && slut.uppe && slut.modal === 'none' && slut.text === fore.text
+    && await c.p.evaluate("localStorage.getItem('speltur-klar')") === '1' && jsFel(c.fel).length === 0,
+    JSON.stringify({ steg, efter: efter && [efter.uppe, efter.modal], slut: slut && [slut.uppe, slut.modal] }).slice(0, 400));
+  await c.ctx.close();
+
+  // D: Utforska + Huvudstäder: tipset har länken (inte Länder eller Flaggor),
+  // den går att trycka på även på låga telefoner och spelar videon
+  const REN = ATER + " localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('huvudstad-tips-klar','1'); localStorage.setItem('speltur-klar','1');";
+  const PANEL = `(() => { const l = document.querySelector('#info-default .hs-video-lank');
+    if (!l) return { finns: false };
+    const r = l.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const pc = document.querySelector('.info-panel-content');
+    return { finns: true, text: l.textContent, traff: !!hit?.closest('.hs-video-lank'), rullar: pc.scrollHeight > pc.clientHeight + 1 }; })()`;
+  const panel = [];
+  for (const [w, h, mobil] of [[1100, 750, false], [390, 844, true], [375, 667, true], [360, 740, true], [320, 568, true]]) {
+    const d = await ny('/glob.html?region=europa', REN + " if (!localStorage.getItem('utforska-fraga')) localStorage.setItem('utforska-fraga','huvudstad');", { w, h, mobil });
+    await d.p.waitForFunction("document.getElementById('spel-load').style.display === 'none' && aktivSlug === 'europa' && COUNTRIES.length > 0", null, { timeout: 45000 });
+    await d.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+    await d.p.waitForTimeout(1200);
+    const hs = await d.p.evaluate(PANEL);
+    let spelar = null;
+    if (hs.traff) {
+      await d.p.click('#info-default .hs-video-lank');
+      await d.p.waitForTimeout(500);
+      spelar = await d.p.evaluate("[document.getElementById('video-modal').style.display, document.getElementById('video-iframe').getAttribute('src') || '']");
+      await d.p.click('#video-stang');
+    }
+    const andra = [];
+    for (const val of ['land', 'flagga']) {
+      await d.p.evaluate(`document.querySelector('#utforska-val [data-utforska="${val}"]').click()`);
+      await d.p.waitForTimeout(500);
+      andra.push((await d.p.evaluate(PANEL)).finns);
+    }
+    panel.push({ w, h, hs, spelar, andra, fel: jsFel(d.fel).length });
+    await d.ctx.close();
+  }
+  ok('v121: Utforska + Huvudstäder: tipset har videolänken (inte Länder eller Flaggor), den nås utan att panelen rullar (1100 × 750, 390 × 844, 375 × 667, 360 × 740, 320 × 568) och spelar videon',
+    panel.every(x => x.hs.finns && x.hs.text === 'Se en video om hur det funkar.' && x.hs.traff && !x.hs.rullar && x.spelar && x.spelar[0] === 'flex'
+      && /XXEq3nzAEWc/.test(x.spelar[1]) && x.andra.join() === 'false,false' && x.fel === 0), JSON.stringify(panel).slice(0, 500));
+  for (const ctx of sidor) await ctx.close().catch(() => {});
+} catch (e) {
+  ok('v121: videolänken', false, String(e && e.stack || e).slice(0, 300));
 }
 
 const fails = results.filter(r => !r.pass);
