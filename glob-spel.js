@@ -6,9 +6,9 @@
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
 //
-// Det som är färdigt men inte släppt på svenska sajten än (Huvudstäder,
-// USA:s delstater, Flaggblixt) slås på på ETT ställe: SLAPPT överst i
-// sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
+// Det som är färdigt men inte släppt på svenska sajten än (USA:s
+// delstater, Flaggblixt; Huvudstäderna släpptes i v118) slås på på ETT
+// ställe: SLAPPT överst i sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
 // ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
 

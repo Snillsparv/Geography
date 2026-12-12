@@ -336,8 +336,8 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
 ### Släppt på svenska sajten (SLAPPT i sprak.js)
 
 Det som är färdigt i koden men inte släppt på jonasgeografi.se än slås på
-på ett enda ställe: `SLAPPT` överst i `sprak.js` (just nu `huvudstader`,
-`usa` och `flaggblixt`, alla `false`). Avslaget syns det inte alls för
+på ett enda ställe: `SLAPPT` överst i `sprak.js` (`huvudstader` är `true`
+sedan v118, 12 december 2026; `usa` och `flaggblixt` är fortfarande `false`). Avslaget syns det inte alls för
 besökarna, och sparade val från förr faller tillbaka till Länder och
 startsidan. Engelska sajten påverkas inte. Förhandsvisningar och lokala
 servrar visar sajten som den är släppt: lägg till `?visa=allt` i adressen
