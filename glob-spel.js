@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '120';
+const V = '122';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -585,6 +585,10 @@ async function loadMarkers() {
 // innan huvudstäderna är släppta (sprak.js SLAPPT): filen hämtas inte, och
 // allt som bygger på HUVUDSTAD (växlarnas knapp, kortets huvudstadsruta,
 // städernas prickar, ▶-filmen, rundturens steg) håller sig borta.
+// v121 (Jonas): där huvudstäderna tipsas om, och i Utforskas tips när man
+// går in på Huvudstäder, finns länken "Se en video om hur det funkar." till
+// hans huvudstadsvideo (Sydamerika), som spelas i sidans videoruta.
+const HUVUDSTAD_VIDEO = { text: 'Se en video om hur det funkar.', id: 'XXEq3nzAEWc' };
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
 const huvudstadGj = { type: 'FeatureCollection', features: [] };
 let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
@@ -3134,11 +3138,20 @@ function uppdateraUtforskStader() {
     if (currentMode === 'explore') headerHint.textContent = 'Klicka på en flagga';
     return;
   }
-  if (p) p.innerHTML = 'Klicka på en vit cirkel<br>för att upptäcka huvudstaden!';
+  // (på låga telefoner en kortare rad, så att videolänken ryms, glob.html)
+  if (p) p.innerHTML = '<span class="hs-tips-lang">Klicka på en vit cirkel<br>för att upptäcka huvudstaden!</span>'
+    + '<span class="hs-tips-kort">Klicka på en vit cirkel!</span>'
+    + '<br><button type="button" class="hs-video-lank">' + HUVUDSTAD_VIDEO.text + '</button>';
   if (uo) uo.textContent = 'huvudstäder';
   if (so) so.textContent = 'staden';
   if (currentMode === 'explore') headerHint.textContent = 'Klicka på en vit cirkel för att upptäcka huvudstaden';
 }
+// Utforska + Huvudstäder: tipsets videolänk (HUVUDSTAD_VIDEO)
+infoDefault.addEventListener('click', e => {
+  if (!e.target.closest('.hs-video-lank')) return;
+  e.stopPropagation();
+  oppnaVideo([HUVUDSTAD_VIDEO.id]);
+});
 document.querySelectorAll('#utforska-val .fraga-btn').forEach(b => b.addEventListener('click', () => {
   const vill = ['huvudstad', 'flagga'].includes(b.dataset.utforska) ? b.dataset.utforska : 'land';
   if (vill === villUtforska) return;
@@ -5092,6 +5105,7 @@ const introText = document.getElementById('intro-text');
 const introNasta = document.getElementById('intro-nasta');
 const introHoppa = document.getElementById('intro-hoppa');
 const introLank = document.getElementById('intro-lank');
+const introVideo = document.getElementById('intro-video');
 const tourHal = document.getElementById('tour-hal');
 
 // jordglobens ruta på skärmen: centrum via kartprojektionen, radien ur
@@ -5206,7 +5220,8 @@ const HUVUDSTAD_TIPS = [
   { stor: true, bild: 'assets/jonas/stark.webp', knapp: 'Tack, bra att veta!',
     lank: { text: 'Visa huvudstäderna!', href: '?region=sydamerika',
       innan: () => { try { localStorage.setItem('utforska-fraga', 'huvudstad'); } catch (e) {} } },
-    text: 'Psst — en nyhet! Nu kan du lära dig alla världens huvudstäder här, med mina minnesregler som ledtrådar. Välj en världsdel och tryck på Huvudstäder!' },
+    text: 'Psst — en nyhet! Nu kan du lära dig alla världens huvudstäder här, med mina minnesregler som ledtrådar. Välj en världsdel och tryck på Huvudstäder!',
+    video: HUVUDSTAD_VIDEO },
 ];
 function startaHuvudstadTips(vidSlut) {
   if (SPRAK.lang !== 'sv' || !SPRAK.slappt('huvudstader') || HUVUDSTAD.size === 0) return false;
@@ -5276,7 +5291,7 @@ const SPEL_TOUR = [
   // huvudstadsnyhet, nastaSteg)
   { el: () => document.querySelector('.mode-btn[data-mode="seterra"]'),
     om: () => HUVUDSTAD.size > 0 && aktivSlug !== 'usa', huvudstadSteg: true,
-    bild: 'assets/jonas/kul.webp', plats: underKnappen,
+    bild: 'assets/jonas/kul.webp', plats: underKnappen, video: HUVUDSTAD_VIDEO,
     text: 'Du kan också välja Huvudstäder! I Utforska upptäcker du städerna. I Bildquiz säger jag en huvudstad och du klickar på den vita cirkeln där staden ligger, och i Klassiskt Quiz klickar du på landet. Min minnesregel för huvudstaden finns som ledtråd!' },
   // Flaggor: bara svenska sajten, inte bland delstaterna. Pekar på
   // quizknappen som steget före: texten handlar mest om quizen (Utforskas
@@ -5347,6 +5362,9 @@ function visaTourSteg() {
   if (s.bild) introJonas.src = s.bild;
   introText.textContent = s.text;
   introNasta.textContent = s.knapp || SPRAK.t('Nästa');
+  // videolänk i bubblan (HUVUDSTAD_VIDEO)
+  introVideo.hidden = !s.video;
+  if (s.video) introVideo.textContent = s.video.text;
   // notis med länk (FLAGG_TIPS, HUVUDSTAD_TIPS): länken är huvudknappen och får fokus
   introOverlay.classList.toggle('lank', !!s.lank);
   introLank.hidden = !s.lank;
@@ -5481,6 +5499,19 @@ introLank.addEventListener('click', () => {
 introHoppa.addEventListener('click', () => {
   localStorage.setItem(tourNyckel, '1');
   introOverlay.style.display = 'none';
+});
+// videolänken i bubblan: videon spelas i videorutan. En ensam notis räknas
+// som sedd och stängs (resten av notiserna kommer nästa besök, inte under
+// videon); i en rundtur ligger videorutan ovanpå och turen står kvar på
+// samma steg när videon stängs.
+introVideo.addEventListener('click', () => {
+  const s = aktivTour[tourSteg];
+  if (!s || !s.video) return;
+  if (aktivTour.length === 1) {
+    localStorage.setItem(tourNyckel, '1');
+    introOverlay.style.display = 'none';
+  }
+  oppnaVideo([s.video.id]);
 });
 document.getElementById('start-hjalp').addEventListener('click', startaIntro);
 window.addEventListener('resize', () => {
