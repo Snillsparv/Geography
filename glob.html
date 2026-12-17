@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=123">
+  <link rel="stylesheet" href="style.css?v=124">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=123"></script>
+  <script src="sprak.js?v=124"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -353,6 +353,11 @@
     #video-delar button { padding: 7px 16px; border-radius: 10px; border: none;
       background: #1d3550; color: #cfe3f4; font-weight: 800; cursor: pointer; }
     #video-delar button.aktiv { background: #ffdc32; color: #08131f; }
+    /* första gången i USA visas filmen först: tydlig väg vidare till spelet */
+    #video-vidare { padding: 10px 22px; border-radius: 12px; border: none;
+      background: #ffdc32; color: #08131f; font-weight: 800; font-size: 1.05rem;
+      cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+    #video-vidare:hover { filter: brightness(1.06); }
     #video-stang { position: absolute; top: -14px; right: -14px; width: 36px; height: 36px;
       border-radius: 50%; border: 2px solid #fff; background: #e0453a; color: #fff;
       font-size: 1rem; cursor: pointer; z-index: 2; }
@@ -1412,6 +1417,7 @@
             allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
   </div>
   <div id="video-delar" style="display:none"></div>
+  <button id="video-vidare" type="button" style="display:none"></button>
 </div>
 
 <div class="game-container">
@@ -1686,12 +1692,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=123"></script>
-<script src="glob-spel.js?v=123"></script>
+<script src="kakor.js?v=124"></script>
+<script src="glob-spel.js?v=124"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=123"></script>
+<script src="flaggtavla.js?v=124"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=123"></script>
+<script src="flaggblixt.js?v=124"></script>
 
 </body>
 </html>

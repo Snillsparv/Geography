@@ -282,6 +282,11 @@
     const el = document.getElementById('intro-overlay');
     return !el || el.style.display === 'none';
   };
+  // inte heller ovanpå en film (USA visar sin film först, v124)
+  const videoDold = () => {
+    const el = document.getElementById('video-modal');
+    return !el || el.style.display === 'none';
+  };
   const params = new URLSearchParams(location.search);
   // undersidor (lärarsidan m.fl.) har ingen rundtur att vänta på
   const spelsida = location.pathname === '/' || /(glob|allusstates)\.html$/.test(location.pathname);
@@ -298,7 +303,7 @@
     try { return !!localStorage.getItem(vantarPa); } catch (e) { return true; }
   };
   const prova = () => {
-    if (!turKlar() || !introDold()) { setTimeout(prova, 700); return; }
+    if (!turKlar() || !introDold() || !videoDold()) { setTimeout(prova, 700); return; }
     meny();
   };
   if (document.readyState === 'loading') {

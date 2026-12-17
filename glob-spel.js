@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '123';
+const V = '124';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -596,6 +596,11 @@ const USA_VIDEO = {
   id: SPRAK.lang === 'sv' ? 'upoY8oEWyGY' : '06CC0BhTVQI',
   text: SPRAK.t('Se videon där du lär dig alla delstater!'),
 };
+// v124 (Jonas): den som kommer in i USA första gången (allusstates.com,
+// jonasgeografi.se/usa, en länk eller startknappen) ser filmen först, med
+// "Till spelet ▸" under. En gång per enhet: nyckeln sätts när filmen visas,
+// också när man själv har spelat den med ▶ (oppnaVideo).
+const USA_VIDEO_SEDD = 'usa-video-sedd';
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
 const huvudstadGj = { type: 'FeatureCollection', features: [] };
 let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
@@ -5495,6 +5500,7 @@ function nastaSteg() {
 
 // spelvyns genomgång startar när kameran har landat i regionen
 function spelTourVidBehov() {
+  if (usaVideoForst()) return;   // filmen först, genomgången när den stängs
   if (localStorage.getItem('speltur-klar')) return;
   let gjord = false;
   const kor = () => {
@@ -5546,12 +5552,37 @@ window.addEventListener('resize', () => {
 const videoModal = document.getElementById('video-modal');
 const videoIframe = document.getElementById('video-iframe');
 const videoDelar = document.getElementById('video-delar');
+const videoVidare = document.getElementById('video-vidare');
 let undertextTimers = [];
+let efterVideo = null;   // det som väntar på att filmen stängs (usaVideoForst)
 function stangVideo() {
   videoModal.style.display = 'none';
   videoIframe.src = '';
+  videoVidare.style.display = 'none';
   undertextTimers.forEach(clearTimeout);
   undertextTimers = [];
+  const f = efterVideo;
+  efterVideo = null;
+  if (f) f();
+}
+function usaVideoSedd() {
+  try { return !!localStorage.getItem(USA_VIDEO_SEDD); } catch (e) { return true; }
+}
+// första gången i USA: filmen först. Stängs den (✕, "Till spelet", Esc,
+// klick bredvid) kommer spelgenomgången, om den inte redan är gjord —
+// kakfrågan väntar på båda (kakor.js).
+function usaVideoForst() {
+  if (aktivSlug !== 'usa' || usaVideoSedd()) return false;
+  oppnaVideo([USA_VIDEO.id]);
+  videoVidare.textContent = SPRAK.t('Till spelet') + ' \u25B8';
+  videoVidare.style.display = '';
+  efterVideo = () => setTimeout(() => {
+    if (localStorage.getItem('speltur-klar')) return;
+    if (document.body.classList.contains('startlage')) return;   // hann tillbaka
+    if (introOverlay.style.display !== 'none') return;           // annan tur igång
+    startaTour(SPEL_TOUR, 'speltur-klar', null);
+  }, 500);
+  return true;
 }
 // Undertexterna tänds ändå när tittaren har "visa alltid" påslaget i sitt
 // YouTube-konto — cc_load_policy räcker inte. Spelar-API:t kan däremot
@@ -5582,6 +5613,9 @@ function spelaVideo(delar, start, startSek) {
 // avsnitt i stället för att börja om från början
 function oppnaVideo(delar, start, startSek) {
   window.flaggblixt?.stang();   // videon läser upp länder: ingen Flaggblixt-mikrofon samtidigt
+  efterVideo = null;            // en ny film ersätter en som väntade på att stängas
+  videoVidare.style.display = 'none';
+  if (delar.includes(USA_VIDEO.id)) { try { localStorage.setItem(USA_VIDEO_SEDD, '1'); } catch (e) { /* privat läge */ } }
   start = Math.min(Math.max(start || 0, 0), delar.length - 1);
   videoDelar.innerHTML = '';
   videoDelar.style.display = delar.length > 1 ? 'flex' : 'none';
@@ -5658,6 +5692,7 @@ document.getElementById('spel-hjalp').addEventListener('click', () => {
   startaTour(SPEL_TOUR, 'speltur-klar', null);
 });
 document.getElementById('video-stang').addEventListener('click', stangVideo);
+videoVidare.addEventListener('click', stangVideo);
 videoModal.addEventListener('click', e => { if (e.target === videoModal) stangVideo(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
