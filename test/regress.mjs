@@ -3106,7 +3106,8 @@ try {
     && utm.utanTitel[0] === 'flagga' && utm.utanTitel[1] === 'Se videon om världsdelens länder'
     && ar(utm.medTitel, FL, 'flagga'), JSON.stringify(utm));
   await vp.close();
-  // USA och engelska sajten (bara usa): ingen egen film, ▶ göms som förut
+  // USA och engelska sajten (bara usa): ingen egen film för valen; ▶ har
+  // delstatsfilmen (v123)
   const usa = [];
   for (const [url, slug] of [['/glob.html?region=usa', 'usa'], ['/glob.html?lang=en', 'usa']]) {
     const p = await nySida('flagga', 'flagga');
@@ -3122,10 +3123,13 @@ try {
     })()`));
     await p.close();
   }
-  const dold = v => v[0] === 'dold' && v[1] === '' && v[2] === '' && v[3] === 'none';
-  ok('v109: USA och engelska sajten: ▶ som förut (ingen film, inget märke)',
+  // v123: USA har Jonas delstatsfilm på ▶ (svensk och engelsk), utan valmärke
+  const usaFilm = (v, id, titel) => v[0] === 'syns' && v[1] === id && v[2] === '' && v[3] === 'none' && v[4] === titel;
+  const USA_FILM = { sv: ['upoY8oEWyGY', 'Se videon där du lär dig alla delstater!'], en: ['06CC0BhTVQI', 'Watch the video and learn all 50 states!'] };
+  ok('v123: USA och engelska sajten: ▶ spelar delstatsfilmen på sidans språk (inget valmärke) i alla lägen',
     usa.length === 2 && usa[0].lang === 'sv' && usa[1].lang === 'en'
-    && usa.every(u => dold(u.utf) && dold(u.klass) && dold(u.bild) && u.lage === 'land'), JSON.stringify(usa));
+    && usa.every(u => usaFilm(u.utf, ...USA_FILM[u.lang]) && usaFilm(u.klass, ...USA_FILM[u.lang]) && usaFilm(u.bild, ...USA_FILM[u.lang])
+      && u.lage === 'land'), JSON.stringify(usa));
   // telefonen: videons ×-knapp sticker inte ut över skärmkanten (spelaren
   // är 94vw bred, ×:et satt 14 px utanför den)
   const tp = await nySida('flagga', 'land');
@@ -4197,9 +4201,9 @@ try {
 // Första släppet på svenska sajten (v116) hade Länder och Flaggor i de gamla
 // lägena (Utforska, Bildquiz, Klassiskt Quiz). v118 släpper Huvudstäderna:
 // de syns utan ?visa=allt, och sparade huvudstadsval från förhandsvisningen
-// gäller igen. USA:s delstater och Flaggblixt finns kvar i koden (testerna
-// ovan kör dem med ?visa=allt-läget) men syns inte: inga knappar, texter,
-// länkar eller medaljer, och ?region=usa faller tillbaka till startsidan.
+// gäller igen. v123 släpper USA:s delstater: startknappen och ?region=usa.
+// Flaggblixt finns kvar i koden (testerna ovan kör den med ?visa=allt-läget)
+// men syns inte: inga knappar, texter, länkar eller medaljer.
 // ?visa=allt visar allt igen och minns det tills ?visa=normal. Engelska
 // sajten (allusstates.html ur make-sajt-html) har kvar USA. Sidorna här är
 // rena (utanVisaAllt): inget visa-allt i förväg.
@@ -4230,7 +4234,7 @@ try {
   const BLIXT = `[window.flaggblixt, document.querySelectorAll('#flaggblixt, #flaggblixt-stil, #blixt-startrad, #blixt-klar-knapp, .blixt-ingang, .blixt-utforska').length,
     /Flaggblixt/.test(document.body.innerText)]`;
 
-  // A: startsidan — ingen USA-knapp; huvudstädernas och flaggornas medaljer finns
+  // A: startsidan — USA-knappen (v123) och huvudstädernas och flaggornas medaljer finns
   const a = await ren('/glob.html', LS + " localStorage.setItem('medalj-huvudstad-europa','100'); localStorage.setItem('medalj-flagga-europa','100'); localStorage.setItem('medalj-usa','100');");
   await a.p.waitForFunction(startKlar, null, { timeout: 45000 });
   await a.p.waitForTimeout(600);
@@ -4242,33 +4246,37 @@ try {
     medaljer: ['.medalj', '.medalj-huvudstad', '.medalj-flagga'].map(s => document.querySelectorAll('.start-knappar ' + s).length).join(),
     blixt: ${BLIXT},
   })`);
-  ok('v118: startsidan utan USA men med huvudstadsmedaljen (bara huvudstäderna släppta, flaggornas medalj kvar)',
-    start.brytare === 'true,false,false' && start.visaAllt === false && start.tillatUsa === false && start.europa === true
-    && start.knappar === 'sydamerika,nordamerika,europa,afrika,asien,oceanien,vastindien,world' && !start.delstater
-    && start.medaljer === '0,1,1' && start.blixt.join() === ',0,false' && jsFel(a.fel).length === 0,
+  ok('v123: startsidan med USA:s delstater och deras medalj, huvudstads- och flaggmedaljerna (Flaggblixt fortfarande av)',
+    start.brytare === 'true,true,false' && start.visaAllt === false && start.tillatUsa === true && start.europa === true
+    && start.knappar === 'sydamerika,nordamerika,europa,afrika,asien,oceanien,vastindien,usa,world' && start.delstater
+    && start.medaljer === '1,1,1' && start.blixt.join() === ',0,false' && jsFel(a.fel).length === 0,
     JSON.stringify(start) + ' ' + jsFel(a.fel).join(' | ').slice(0, 200));
   await a.ctx.close();   // startsidans glob snurrar: en i taget räcker
 
-  // B: ?region=usa (och en kompisutmaning på USA, SPRAK.tillat) → startsidan,
-  // adressen städad, inga delstatsfiler hämtade
-  const b = await ren('/glob.html?region=usa&del=x');
-  await b.p.waitForFunction(startKlar, null, { timeout: 45000 });
+  // B: ?region=usa på svenska sajten (släppt i v123) öppnar USA:s 50
+  // delstater, utan ?visa=allt
+  const b = await ren('/glob.html?region=usa');
+  await b.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
   await b.p.waitForTimeout(800);
-  const usaLank = await b.p.evaluate(`({ slug: aktivSlug, sok: location.search, laddad: !!usaLaddad,
-    start: getComputedStyle(document.getElementById('region-selector')).display !== 'none',
-    rubrik: getComputedStyle(document.querySelector('header')).display })`);
+  const usaLank = await b.p.evaluate(`({ slug: aktivSlug, antal: COUNTRIES.length, sok: location.search, laddad: !!usaLaddad,
+    start: document.body.classList.contains('startlage') })`);
   const usaFiler = b.urls.filter(u => /tiles\/usa|assets\/usa\//.test(u));
-  ok('v115: ?region=usa på svenska sajten öppnar startsidan (adressen städad, inga delstatsfiler)',
-    usaLank.slug !== 'usa' && usaLank.sok === '' && !usaLank.laddad && usaLank.start && usaLank.rubrik === 'none'
-    && usaFiler.length === 0 && jsFel(b.fel).length === 0,
-    JSON.stringify(usaLank) + ' ' + usaFiler.join(',').slice(0, 120) + ' ' + jsFel(b.fel).join(' | ').slice(0, 200));
+  ok('v123: ?region=usa på svenska sajten öppnar USA:s 50 delstater utan ?visa=allt',
+    usaLank.slug === 'usa' && usaLank.antal === 50 && usaLank.sok === '?region=usa' && usaLank.laddad && !usaLank.start
+    && usaFiler.length > 0 && jsFel(b.fel).length === 0,
+    JSON.stringify(usaLank) + ' ' + jsFel(b.fel).join(' | ').slice(0, 200));
   await b.ctx.close();
   // en ny besökare (rundturen klar, inget kakval) på ?region=usa: kakfrågan
-  // väntar inte på spelgenomgången, som aldrig kommer på startsidan (kakor.js)
+  // väntar på spelgenomgången i USA och kommer när den är klar (kakor.js)
   const bk = await ren('/glob.html?region=usa', "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('huvudstad-tips-klar','1');");
-  let kak = true;
+  let iTur = true, kak = true;
+  try { await bk.p.waitForFunction("aktivSlug === 'usa' && document.getElementById('intro-overlay').style.display !== 'none'", null, { timeout: 60000 }); } catch (e) { iTur = false; }
+  await bk.p.waitForTimeout(2500);
+  const kakFore = await bk.p.evaluate("!!document.querySelector('#kakruta.inne')");
+  if (iTur) await bk.p.click('#intro-hoppa');
   try { await bk.p.waitForSelector('#kakruta.inne', { timeout: 25000 }); } catch (e) { kak = false; }
-  ok('v115: ?region=usa: kakfrågan kommer som på startsidan', kak && jsFel(bk.fel).length === 0, jsFel(bk.fel).join(' | ').slice(0, 200));
+  ok('v123: ?region=usa, ny besökare: spelgenomgången i USA först, kakfrågan efter den',
+    iTur && !kakFore && kak && jsFel(bk.fel).length === 0, JSON.stringify({ iTur, kakFore, kak }) + ' ' + jsFel(bk.fel).join(' | ').slice(0, 200));
   await bk.ctx.close();
 
   // C: Sydamerika med sparade huvudstadsval från förhandsvisningen: de gäller
@@ -4344,11 +4352,11 @@ try {
   await d.p.waitForFunction(startKlar, null, { timeout: 45000 });
   const normal = await d.p.evaluate(`({ visaAllt: SPRAK.visaAllt, sparat: localStorage.getItem('visa-allt'),
     usaKnapp: !!document.querySelector('.start-knappar a[href="?region=usa"]'), blixt: window.flaggblixt })`);
-  ok('v115: ?visa=allt visar Huvudstäder, USA och Flaggblixt och minns det, ?visa=normal döljer dem igen',
+  ok('v123: ?visa=allt visar Huvudstäder, USA och Flaggblixt och minns det, ?visa=normal döljer Flaggblixt igen (USA släppt)',
     allt.visaAllt === true && allt.sparat === '1' && allt.brytare === 'true,true,true' && allt.hs > 0
     && allt.vaxel.syns.join() === 'Länder,Huvudstäder,Flaggor' && allt.usaKnapp && allt.blixt === 'function'
     && allUsa.antal === 50 && allUsa.visaAllt === true
-    && normal.visaAllt === false && normal.sparat === null && !normal.usaKnapp && normal.blixt === null && jsFel(d.fel).length === 0,
+    && normal.visaAllt === false && normal.sparat === null && normal.usaKnapp && normal.blixt === null && jsFel(d.fel).length === 0,
     JSON.stringify({ allt, allUsa, normal }) + ' ' + jsFel(d.fel).join(' | ').slice(0, 200));
   await d.ctx.close();
 
@@ -5201,6 +5209,116 @@ try {
   for (const ctx of sidor) await ctx.close().catch(() => {});
 } catch (e) {
   ok('v121: videolänken', false, String(e && e.stack || e).slice(0, 300));
+}
+
+// ── v123: USA släppt på svenska sajten + "lär dig alla delstater"-filmen (Jonas) ──
+// I USA har Utforskas ruta en tydlig länk till Jonas film där man lär sig
+// alla delstaterna: den svenska (upoY8oEWyGY) på jonasgeografi och den
+// engelska (06CC0BhTVQI) på allusstates. Samma film på USA-knappens ▶ på
+// startsidan och på ▶ i spelvyn. Andra världsdelar har ingen sådan länk.
+try {
+  const sidor = [];
+  const ny = async (sok, init, { w = 1100, h = 750, mobil = false, html = null } = {}) => {
+    const ctx = await utanVisaAllt({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(mobil ? { isMobile: true, hasTouch: true } : {}) });
+    sidor.push(ctx);
+    const p = await ctx.newPage();
+    const fel = [];
+    p.on('pageerror', e => fel.push(String(e)));
+    await p.route(/youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com/, r => r.abort());
+    if (html) await p.route(BASE + '/allusstates.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+    if (init) await p.addInitScript('try { ' + init + ' } catch (e) {}');
+    await p.goto(BASE + sok, { waitUntil: 'domcontentloaded' });
+    return { p, fel, ctx };
+  };
+  const jsFel = f => f.filter(e => !/firebase/i.test(e));
+  const REN = "localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('huvudstad-tips-klar','1'); localStorage.setItem('speltur-klar','1');";
+  const iRegion = slug => `document.getElementById('spel-load').style.display === 'none' && aktivSlug === '${slug}' && COUNTRIES.length > 0`;
+  const MODAL = "[document.getElementById('video-modal').style.display, document.getElementById('video-iframe').getAttribute('src') || '']";
+  const PANEL = `(() => { const l = document.querySelector('#info-default .usa-video-lank');
+    if (!l) return { finns: false };
+    const r = l.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const pc = document.querySelector('.info-panel-content');
+    return { finns: true, text: l.textContent, video: l.dataset.video, traff: !!hit?.closest('.usa-video-lank'), rullar: pc.scrollHeight > pc.clientHeight + 1 }; })()`;
+
+  // A: startsidan: USA-knappens ▶ spelar den svenska filmen och öppnar inte regionen
+  const a = await ny('/glob.html', REN);
+  await a.p.waitForFunction("document.body.classList.contains('startlage') && typeof map !== 'undefined' && !!map && map.isStyleLoaded()", null, { timeout: 45000 });
+  const knapp = await a.p.evaluate("(b => b && { video: b.dataset.video, title: b.title, syns: b.offsetParent !== null })(document.querySelector('.start-knappar .knapp[href=\"?region=usa\"] .knapp-video'))");
+  await a.p.click('.start-knappar .knapp[href="?region=usa"] .knapp-video');
+  await a.p.waitForTimeout(800);
+  const aSpelar = await a.p.evaluate(MODAL);
+  const aKvar = await a.p.evaluate("document.body.classList.contains('startlage') && location.search === ''");
+  ok('v123: startsidans USA-knapp har ▶ som spelar den svenska delstatsfilmen utan att öppna regionen',
+    knapp && knapp.video === 'upoY8oEWyGY' && knapp.syns && knapp.title === 'Se videon där du lär dig alla delstater!'
+    && aSpelar[0] === 'flex' && /\/embed\/upoY8oEWyGY\?/.test(aSpelar[1]) && aKvar && jsFel(a.fel).length === 0,
+    JSON.stringify({ knapp, aSpelar, aKvar }).slice(0, 300));
+  await a.ctx.close();
+
+  // B: svenska USA: länken i Utforskas ruta och ▶ i spelvyn; Europa har ingen länk
+  const b = await ny('/glob.html?region=usa', REN);
+  await b.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
+  await b.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+  await b.p.waitForTimeout(800);
+  const bPanel = await b.p.evaluate(PANEL);
+  const bSpel = await b.p.evaluate("({ syns: spelVideoKnapp.style.display !== 'none', video: spelVideoKnapp.dataset.video, title: spelVideoKnapp.title })");
+  await b.p.click('#info-default .usa-video-lank');
+  await b.p.waitForTimeout(800);
+  const bSpelar = await b.p.evaluate(MODAL);
+  await b.p.click('#video-stang');
+  await b.p.goto(BASE + '/glob.html?region=europa', { waitUntil: 'domcontentloaded' });
+  await b.p.waitForFunction(iRegion('europa'), null, { timeout: 45000 });
+  await b.p.waitForTimeout(800);
+  const europa = await b.p.evaluate(PANEL);
+  ok('v123: svenska USA: Utforskas ruta länkar tydligt till den svenska filmen (spelar i videorutan), ▶ i spelvyn har samma film; Europa har ingen länk',
+    bPanel.finns && bPanel.text === 'Se videon där du lär dig alla delstater!' && bPanel.video === 'upoY8oEWyGY' && bPanel.traff
+    && bSpel.syns && bSpel.video === 'upoY8oEWyGY' && bSpel.title === 'Se videon där du lär dig alla delstater!'
+    && bSpelar[0] === 'flex' && /\/embed\/upoY8oEWyGY\?/.test(bSpelar[1]) && !europa.finns && jsFel(b.fel).length === 0,
+    JSON.stringify({ bPanel, bSpel, bSpelar, europa }).slice(0, 400));
+  await b.ctx.close();
+
+  // C: engelska sajten (allusstates.html ur make-sajt-html): den engelska filmen
+  const fs = await import('node:fs'), pth = await import('node:path'), os = await import('node:os'), url = await import('node:url');
+  const { execFileSync } = await import('node:child_process');
+  const rot = pth.join(pth.dirname(url.fileURLToPath(import.meta.url)), '..');
+  const tmp = fs.mkdtempSync(pth.join(os.tmpdir(), 'sajt-'));
+  fs.mkdirSync(pth.join(tmp, 'tools', 'sajter'), { recursive: true });
+  for (const f of ['glob.html', 'tools/make-sajt-html.mjs', 'tools/sajter/allusstates-head.html']) fs.copyFileSync(pth.join(rot, f), pth.join(tmp, f));
+  execFileSync(process.execPath, [pth.join(tmp, 'tools', 'make-sajt-html.mjs')], { stdio: 'pipe' });
+  const enHtml = fs.readFileSync(pth.join(tmp, 'allusstates.html'), 'utf8');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const c = await ny('/allusstates.html', REN, { html: enHtml });
+  await c.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
+  await c.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+  await c.p.waitForTimeout(800);
+  const cPanel = await c.p.evaluate(PANEL);
+  const cSpel = await c.p.evaluate("({ syns: spelVideoKnapp.style.display !== 'none', video: spelVideoKnapp.dataset.video, title: spelVideoKnapp.title })");
+  await c.p.click('#info-default .usa-video-lank');
+  await c.p.waitForTimeout(800);
+  const cSpelar = await c.p.evaluate(MODAL);
+  ok('v123: engelska sajten: "Watch the video and learn all 50 states!" i Utforskas ruta och ▶ spelar den engelska filmen',
+    cPanel.finns && cPanel.text === 'Watch the video and learn all 50 states!' && cPanel.video === '06CC0BhTVQI' && cPanel.traff
+    && cSpel.syns && cSpel.video === '06CC0BhTVQI' && cSpel.title === 'Watch the video and learn all 50 states!'
+    && cSpelar[0] === 'flex' && /\/embed\/06CC0BhTVQI\?/.test(cSpelar[1]) && jsFel(c.fel).length === 0,
+    JSON.stringify({ cPanel, cSpel, cSpelar }).slice(0, 400));
+  await c.ctx.close();
+
+  // D: länken nås utan att panelen rullar, också på telefoner (båda sajterna)
+  const panel = [];
+  for (const [w, h, mobil] of [[1100, 750, false], [390, 844, true], [375, 667, true], [360, 740, true], [320, 568, true]]) {
+    for (const [sok, html] of [['/glob.html?region=usa', null], ['/allusstates.html', enHtml]]) {
+      const d = await ny(sok, REN, { w, h, mobil, html });
+      await d.p.waitForFunction(iRegion('usa'), null, { timeout: 60000 });
+      await d.p.evaluate("document.getElementById('del-overlay')?.classList.remove('active')");
+      await d.p.waitForTimeout(1200);
+      panel.push({ w, h, sv: !html, ...(await d.p.evaluate(PANEL)), fel: jsFel(d.fel).length });
+      await d.ctx.close();
+    }
+  }
+  ok('v123: USA-filmens länk nås utan att panelen rullar (1100 × 750, 390 × 844, 375 × 667, 360 × 740, 320 × 568, båda sajterna)',
+    panel.every(x => x.finns && x.traff && !x.rullar && x.fel === 0), JSON.stringify(panel.filter(x => !(x.finns && x.traff && !x.rullar && x.fel === 0))).slice(0, 500));
+  for (const ctx of sidor) await ctx.close().catch(() => {});
+} catch (e) {
+  ok('v123: USA-filmen', false, String(e && e.stack || e).slice(0, 300));
 }
 
 const fails = results.filter(r => !r.pass);

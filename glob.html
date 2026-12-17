@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=121">
+  <link rel="stylesheet" href="style.css?v=123">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=121"></script>
+  <script src="sprak.js?v=123"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -1202,8 +1202,11 @@
       <button class="knapp-video" data-video="TEkeVdwJPk8"
               title="Se videon om V&auml;stindiens l&auml;nder">&#9654;</button></a>
     <!-- bara när USA är släppt på svenska sajten (SLAPPT i sprak.js):
-         annars tar glob-spel.js bort knappen -->
-    <a class="knapp k10" href="?region=usa">&#127482;&#127480; USA:s delstater</a>
+         annars tar glob-spel.js bort knappen. Filmen sätts av glob-spel.js
+         (USA_VIDEO: en svensk och en engelsk) -->
+    <a class="knapp k10" href="?region=usa">&#127482;&#127480; USA:s delstater
+      <button class="knapp-video" id="start-video-usa" data-video="upoY8oEWyGY"
+              title="Se videon d&auml;r du l&auml;r dig alla delstater">&#9654;</button></a>
     <a class="knapp k8" href="?region=world">&#127757; Hela v&auml;rlden</a>
     <!-- flaggalleriet, bara på svenska: glob-spel.js sätter adressen och visar
          knappen där (engelska sajten byggs ur den här filen och ska inte länka dit) -->
@@ -1683,12 +1686,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=121"></script>
-<script src="glob-spel.js?v=121"></script>
+<script src="kakor.js?v=123"></script>
+<script src="glob-spel.js?v=123"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=121"></script>
+<script src="flaggtavla.js?v=123"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=121"></script>
+<script src="flaggblixt.js?v=123"></script>
 
 </body>
 </html>
