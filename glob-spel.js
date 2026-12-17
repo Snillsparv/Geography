@@ -6,8 +6,8 @@
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
 //
-// Det som är färdigt men inte släppt på svenska sajten än (USA:s
-// delstater, Flaggblixt; Huvudstäderna släpptes i v118) slås på på ETT
+// Det som är färdigt men inte släppt på svenska sajten än (Flaggblixt;
+// Huvudstäderna släpptes i v118, USA:s delstater i v123) slås på på ETT
 // ställe: SLAPPT överst i sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
 // ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '121';
+const V = '123';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -589,6 +589,13 @@ async function loadMarkers() {
 // går in på Huvudstäder, finns länken "Se en video om hur det funkar." till
 // hans huvudstadsvideo (Sydamerika), som spelas i sidans videoruta.
 const HUVUDSTAD_VIDEO = { text: 'Se en video om hur det funkar.', id: 'XXEq3nzAEWc' };
+// Jonas film där man lär sig alla USA:s delstater: en på svenska och en på
+// engelska (allusstates). Länkas i Utforskas ruta i USA (uppdateraOrdval),
+// på startknappen och med ▶ i spelvyn (regionVideo läser startknappen).
+const USA_VIDEO = {
+  id: SPRAK.lang === 'sv' ? 'upoY8oEWyGY' : '06CC0BhTVQI',
+  text: SPRAK.t('Se videon där du lär dig alla delstater!'),
+};
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
 const huvudstadGj = { type: 'FeatureCollection', features: [] };
 let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
@@ -3080,7 +3087,13 @@ const ordEttLand = () => aktivSlug === 'usa' ? SPRAK.t('en delstat') : SPRAK.t('
 function uppdateraOrdval() {
   visaInfoUtfalld();
   const p = document.querySelector('#info-default p');
-  if (p) p.innerHTML = SPRAK.t('Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!', { ett: ordEttLand() });
+  const klicka = SPRAK.t('Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!', { ett: ordEttLand() });
+  // USA: en tydlig länk till filmen där man lär sig alla delstater (på låga
+  // telefoner en kortare rad, så att länken ryms, som Huvudstäders tips)
+  if (p) p.innerHTML = aktivSlug !== 'usa' ? klicka
+    : '<span class="hs-tips-lang">' + klicka + '</span><span class="hs-tips-kort">'
+      + SPRAK.t('Klicka på {ett}!', { ett: ordEttLand() }) + '</span>'
+      + '<br><button type="button" class="hs-video-lank usa-video-lank" data-video="' + USA_VIDEO.id + '">' + USA_VIDEO.text + '</button>';
   const uo = document.getElementById('utforsk-ord');
   if (uo) uo.textContent = ordLander();
   const so = document.getElementById('stang-ord');
@@ -3146,11 +3159,13 @@ function uppdateraUtforskStader() {
   if (so) so.textContent = 'staden';
   if (currentMode === 'explore') headerHint.textContent = 'Klicka på en vit cirkel för att upptäcka huvudstaden';
 }
-// Utforska + Huvudstäder: tipsets videolänk (HUVUDSTAD_VIDEO)
+// tipsets videolänk: Utforska + Huvudstäder (HUVUDSTAD_VIDEO) och USA:s
+// delstater (USA_VIDEO, länken bär sin film i data-video)
 infoDefault.addEventListener('click', e => {
-  if (!e.target.closest('.hs-video-lank')) return;
+  const l = e.target.closest('.hs-video-lank');
+  if (!l) return;
   e.stopPropagation();
-  oppnaVideo([HUVUDSTAD_VIDEO.id]);
+  oppnaVideo([l.dataset.video || HUVUDSTAD_VIDEO.id]);
 });
 document.querySelectorAll('#utforska-val .fraga-btn').forEach(b => b.addEventListener('click', () => {
   const vill = ['huvudstad', 'flagga'].includes(b.dataset.utforska) ? b.dataset.utforska : 'land';
@@ -4806,6 +4821,10 @@ delOverlay.addEventListener('click', e => {
 // USA:s delstater innan regionen är släppt på svenska sajten (sprak.js
 // SLAPPT): ingen startknapp (medaljerna och ▶ letar bland knapparna)
 if (!SPRAK.tillat('usa')) document.querySelector('.start-knappar .knapp[href="?region=usa"]')?.remove();
+else {
+  const uv = document.getElementById('start-video-usa');
+  if (uv) { uv.dataset.video = USA_VIDEO.id; uv.title = USA_VIDEO.text; }
+}
 // Alla flaggor (flaggalleriet) finns bara på svenska; knappen är en vanlig
 // länk, så klick-, medalj- och ▶-koden nedan väljer bara regionknapparna
 {
@@ -5625,7 +5644,7 @@ function uppdateraSpelVideo() {
   spelVideoKnapp.dataset.val = egen ? val : '';
   // en film utan egen titel i VAL_VIDEO_TITEL får världsdelens titel, inte
   // "undefined" (tabellerna ska hållas i takt, men en miss syns inte då)
-  spelVideoKnapp.title = (egen && VAL_VIDEO_TITEL[val]) || spelVideoTitel;
+  spelVideoKnapp.title = (egen && VAL_VIDEO_TITEL[val]) || (slug === 'usa' ? USA_VIDEO.text : spelVideoTitel);
 }
 spelVideoKnapp.addEventListener('click', () => {
   if (!spelVideoKnapp.dataset.video) return;
