@@ -321,15 +321,15 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
   skriptet före deploy.
 - **Målet `en`** serverar `/` som allusstates.html, skickar `/glob.html` till
   `/` (301), laddar inte upp de svenska sidorna (glob.html, lärarsidan,
-  klassisk.html med flera) och sätter `X-Robots-Tag: noindex` på allt fram
-  till lanseringen.
-- **Inget publiceras före december:** `firebase-hosting-merge.yml` har
-  `target: sv`, så en merge till main publicerar bara den svenska sajten.
-  Förhandsvisningarna (`firebase-hosting-pull-request.yml`) har inget mål och
-  får en adress per sajt: `geography-fa6a4--pr…` (svenska, `?lang=en` för
+  klassisk.html med flera).
+- **Lanserad 17 december 2026:** `firebase-hosting-merge.yml` har inget mål,
+  så en merge till main publicerar båda sajterna, och målet `en` har inte
+  längre `X-Robots-Tag: noindex`. Förhandsvisningarna
+  (`firebase-hosting-pull-request.yml`) har inte heller något mål och får en
+  adress per sajt: `geography-fa6a4--pr…` (svenska, `?lang=en` för
   engelska) och `allusstates--pr…` (engelska direkt).
-- **Lansering:** ta bort `target: sv` ur merge-arbetsflödet och
-  noindex-blocket ur målet `en` i firebase.json.
+- Domänen allusstates.com ligger hos Loopia (A 199.36.158.100 och TXT
+  `hosting-site=allusstates`, www som CNAME till allusstates.web.app).
 - Testa lokalt: `firebase emulators:start --only hosting` serverar `sv` och
   `en` på var sin port (emulatorn bryr sig inte om `ignore`).
 
