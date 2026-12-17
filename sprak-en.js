@@ -122,6 +122,7 @@ window.SPRAK_EN = {
     'land': 'state',
     'Se videon där du lär dig alla delstater!': 'Watch the video and learn all 50 states!',
     'Till spelet': 'Play the game',
+    'Se en video om delstaterna': 'Take a look at the video to see how to remember the states',
     'Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!':
       'Click {ett} on the globe<br>to see its shape and<br>read about it!',
     'Klicka på {ett}': 'Click {ett}',

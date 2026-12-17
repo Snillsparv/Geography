@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '124';
+const V = '125';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -598,7 +598,8 @@ const USA_VIDEO = {
 };
 // v124 (Jonas): den som kommer in i USA första gången (allusstates.com,
 // jonasgeografi.se/usa, en länk eller startknappen) ser filmen först, med
-// "Till spelet ▸" under. En gång per enhet: nyckeln sätts när filmen visas,
+// "Till spelet ▸" under och (v125) rubriken "Se en video om delstaterna"
+// ovanför, så att man förstår vad det är medan filmen laddar. En gång per enhet: nyckeln sätts när filmen visas,
 // också när man själv har spelat den med ▶ (oppnaVideo).
 const USA_VIDEO_SEDD = 'usa-video-sedd';
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
@@ -5553,12 +5554,19 @@ const videoModal = document.getElementById('video-modal');
 const videoIframe = document.getElementById('video-iframe');
 const videoDelar = document.getElementById('video-delar');
 const videoVidare = document.getElementById('video-vidare');
+const videoRubrik = document.getElementById('video-rubrik');
+// rubriken och "Till spelet" hör bara till filmen som visas först (usaVideoForst)
+function videoForstAv() {
+  videoModal.classList.remove('forst');
+  videoVidare.style.display = 'none';
+  videoRubrik.style.display = 'none';
+}
 let undertextTimers = [];
 let efterVideo = null;   // det som väntar på att filmen stängs (usaVideoForst)
 function stangVideo() {
   videoModal.style.display = 'none';
   videoIframe.src = '';
-  videoVidare.style.display = 'none';
+  videoForstAv();
   undertextTimers.forEach(clearTimeout);
   undertextTimers = [];
   const f = efterVideo;
@@ -5574,6 +5582,9 @@ function usaVideoSedd() {
 function usaVideoForst() {
   if (aktivSlug !== 'usa' || usaVideoSedd()) return false;
   oppnaVideo([USA_VIDEO.id]);
+  videoModal.classList.add('forst');
+  videoRubrik.textContent = SPRAK.t('Se en video om delstaterna');
+  videoRubrik.style.display = '';
   videoVidare.textContent = SPRAK.t('Till spelet') + ' \u25B8';
   videoVidare.style.display = '';
   efterVideo = () => setTimeout(() => {
@@ -5614,7 +5625,7 @@ function spelaVideo(delar, start, startSek) {
 function oppnaVideo(delar, start, startSek) {
   window.flaggblixt?.stang();   // videon läser upp länder: ingen Flaggblixt-mikrofon samtidigt
   efterVideo = null;            // en ny film ersätter en som väntade på att stängas
-  videoVidare.style.display = 'none';
+  videoForstAv();
   if (delar.includes(USA_VIDEO.id)) { try { localStorage.setItem(USA_VIDEO_SEDD, '1'); } catch (e) { /* privat läge */ } }
   start = Math.min(Math.max(start || 0, 0), delar.length - 1);
   videoDelar.innerHTML = '';
