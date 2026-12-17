@@ -5324,7 +5324,7 @@ try {
 // ── v124: delstatsfilmen först, första gången i USA (Jonas) ──
 // Den som kommer in i USA första gången (allusstates.com, jonasgeografi.se/usa
 // → ?region=usa, en länk eller startknappen) ser Jonas film först, med
-// "Till spelet ▸" under. När filmen stängs kommer spelgenomgången (om den
+// "Till spelet ▸" under och (v125) rubriken "Se en video om delstaterna" ovanför. När filmen stängs kommer spelgenomgången (om den
 // inte är gjord) och sist kakfrågan. En gång per enhet: har man sett filmen,
 // eller själv spelat den med ▶, kommer den inte igen. Andra världsdelar
 // och kompisutmaningar påverkas inte.
@@ -5351,7 +5351,10 @@ try {
     const x = document.getElementById('video-stang').getBoundingClientRect();
     return { modal: document.getElementById('video-modal').style.display, src: document.getElementById('video-iframe').getAttribute('src') || '',
       vidare: v.style.display !== 'none' && v.offsetParent !== null ? v.textContent : null,
-      inne: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && x.top >= 0 && x.right <= innerWidth,
+      rubrik: (h => h.style.display !== 'none' && h.offsetParent !== null ? h.textContent : null)(document.getElementById('video-rubrik')),
+      inne: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && x.top >= 0 && x.right <= innerWidth
+        && (h => { if (h.style.display === 'none') return true; const q = h.getBoundingClientRect();
+          return q.top >= 0 && q.left >= 0 && q.right <= innerWidth && (q.bottom <= x.top + 1 || q.right <= x.left); })(document.getElementById('video-rubrik')),
       tur: document.getElementById('intro-overlay').style.display !== 'none', kak: !!document.querySelector('#kakruta.inne'),
       sedd: localStorage.getItem('usa-video-sedd'), slug: aktivSlug }; })()`;
   const USA_KNAPP = '.start-knappar .knapp[href="?region=usa"]';
@@ -5368,10 +5371,10 @@ try {
   const a2 = await a.p.evaluate(FILM);
   if (aTur) await a.p.click('#intro-hoppa');
   try { await a.p.waitForSelector('#kakruta.inne', { timeout: 25000 }); } catch (e) { aKak = false; }
-  ok('v124: ny besökare på ?region=usa: den svenska filmen först med "Till spelet ▸", sedan spelgenomgången, sist kakfrågan',
-    aFilm && a1.modal === 'flex' && /\/embed\/upoY8oEWyGY\?/.test(a1.src) && a1.vidare === 'Till spelet ▸' && a1.inne
+  ok('v124: ny besökare på ?region=usa: den svenska filmen först med rubrik och "Till spelet ▸", sedan spelgenomgången, sist kakfrågan',
+    aFilm && a1.modal === 'flex' && /\/embed\/upoY8oEWyGY\?/.test(a1.src) && a1.vidare === 'Till spelet ▸' && a1.rubrik === 'Se en video om delstaterna' && a1.inne
     && !a1.tur && !a1.kak && a1.sedd === '1' && a1.slug === 'usa'
-    && a2.modal === 'none' && a2.src === '' && a2.vidare === null && aTur && aKak && jsFel(a.fel).length === 0,
+    && a2.modal === 'none' && a2.src === '' && a2.vidare === null && a2.rubrik === null && aTur && aKak && jsFel(a.fel).length === 0,
     JSON.stringify({ aFilm, a1, a2, aTur, aKak }).slice(0, 500) + ' ' + jsFel(a.fel).join(' | ').slice(0, 200));
   // samma enhet igen: ingen film
   await a.p.goto(BASE + '/glob.html?region=usa', { waitUntil: 'domcontentloaded' });
@@ -5399,8 +5402,8 @@ try {
   await b.p.click('#video-stang');
   await b.p.waitForTimeout(1500);
   const b2 = await b.p.evaluate(FILM);
-  ok('v124: engelska sajten: den engelska filmen först med "Play the game ▸"; ✕ stänger, ingen genomgång när den är gjord',
-    bFilm && b1.modal === 'flex' && /\/embed\/06CC0BhTVQI\?/.test(b1.src) && b1.vidare === 'Play the game ▸' && b1.slug === 'usa'
+  ok('v124: engelska sajten: den engelska filmen först med engelsk rubrik och "Play the game ▸"; ✕ stänger, ingen genomgång när den är gjord',
+    bFilm && b1.modal === 'flex' && /\/embed\/06CC0BhTVQI\?/.test(b1.src) && b1.vidare === 'Play the game ▸' && b1.rubrik === 'Take a look at the video to see how to remember the states' && b1.slug === 'usa'
     && b2.modal === 'none' && !b2.tur && jsFel(b.fel).length === 0,
     JSON.stringify({ bFilm, b1, b2 }).slice(0, 400));
   await b.ctx.close();
@@ -5434,7 +5437,7 @@ try {
   await d.p.waitForTimeout(2500);
   const d2 = await d.p.evaluate(FILM);
   ok('v124: sedd med ▶ på startknappen: ingen film när man sedan går in i USA (och ▶ själv har inget "Till spelet")',
-    d1.modal === 'flex' && d1.vidare === null && d1.sedd === '1' && d2.modal === 'none' && d2.slug === 'usa' && jsFel(d.fel).length === 0,
+    d1.modal === 'flex' && d1.vidare === null && d1.rubrik === null && d1.sedd === '1' && d2.modal === 'none' && d2.slug === 'usa' && jsFel(d.fel).length === 0,
     JSON.stringify({ d1, d2 }).slice(0, 400));
   await d.ctx.close();
 
@@ -5448,9 +5451,9 @@ try {
       await m.ctx.close();
     }
   }
-  ok('v124: filmen först på telefoner (390 × 844, 320 × 568, 844 × 390, 667 × 375): "Till spelet ▸" och ✕ syns helt',
-    mob.every(x => x.modal === 'flex' && x.vidare && x.inne && x.fel === 0),
-    JSON.stringify(mob.filter(x => !(x.modal === 'flex' && x.vidare && x.inne && x.fel === 0))).slice(0, 500));
+  ok('v124: filmen först på telefoner (390 × 844, 320 × 568, 844 × 390, 667 × 375): rubriken, "Till spelet ▸" och ✕ syns helt',
+    mob.every(x => x.modal === 'flex' && x.vidare && x.rubrik && x.inne && x.fel === 0),
+    JSON.stringify(mob.filter(x => !(x.modal === 'flex' && x.vidare && x.rubrik && x.inne && x.fel === 0))).slice(0, 500));
   for (const ctx of sidor) await ctx.close().catch(() => {});
 } catch (e) {
   ok('v124: delstatsfilmen först', false, String(e && e.stack || e).slice(0, 300));
