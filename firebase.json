@@ -28,6 +28,13 @@
         "allusstates.html",
         "manifest.en.webmanifest"
       ],
+      "redirects": [
+        {
+          "source": "/@(usa|USA|Usa){,/}",
+          "destination": "/?region=usa",
+          "type": 302
+        }
+      ],
       "rewrites": [
         {
           "source": "/",
