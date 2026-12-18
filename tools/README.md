@@ -330,6 +330,13 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
   engelska) och `allusstates--pr…` (engelska direkt).
 - Domänen allusstates.com ligger hos Loopia (A 199.36.158.100 och TXT
   `hosting-site=allusstates`, www som CNAME till allusstates.web.app).
+  Kopplad i Firebase 18 december 2026. Firebase CDN hade då kvar ett
+  cachat "Site Not Found" (404) för `/` från tiden innan domänen var
+  kopplad, medan `/?något` och `/allusstates.html` fungerade. En ny
+  publicering (merge till main) tömmer CDN:en för sajten.
+- `/` har `Cache-Control: no-cache` på båda sajterna (v124): utan det fick
+  `/` Firebase standard `max-age=3600`, och den som nyss varit inne fick
+  den gamla startsidan i upp till en timme efter en publicering.
 - Testa lokalt: `firebase emulators:start --only hosting` serverar `sv` och
   `en` på var sin port (emulatorn bryr sig inte om `ignore`).
 
