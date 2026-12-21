@@ -28,6 +28,13 @@
         "allusstates.html",
         "manifest.en.webmanifest"
       ],
+      "redirects": [
+        {
+          "source": "/@(usa|USA|Usa){,/}",
+          "destination": "/?region=usa",
+          "type": 302
+        }
+      ],
       "rewrites": [
         {
           "source": "/",
@@ -35,6 +42,15 @@
         }
       ],
       "headers": [
+        {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
         {
           "source": "**/*.html",
           "headers": [
@@ -175,6 +191,15 @@
       ],
       "headers": [
         {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "**/*.html",
           "headers": [
             {
@@ -243,15 +268,6 @@
             {
               "key": "Cache-Control",
               "value": "public, max-age=604800"
-            }
-          ]
-        },
-        {
-          "source": "**",
-          "headers": [
-            {
-              "key": "X-Robots-Tag",
-              "value": "noindex"
             }
           ]
         }

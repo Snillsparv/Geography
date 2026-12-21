@@ -321,15 +321,22 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
   skriptet före deploy.
 - **Målet `en`** serverar `/` som allusstates.html, skickar `/glob.html` till
   `/` (301), laddar inte upp de svenska sidorna (glob.html, lärarsidan,
-  klassisk.html med flera) och sätter `X-Robots-Tag: noindex` på allt fram
-  till lanseringen.
-- **Inget publiceras före december:** `firebase-hosting-merge.yml` har
-  `target: sv`, så en merge till main publicerar bara den svenska sajten.
-  Förhandsvisningarna (`firebase-hosting-pull-request.yml`) har inget mål och
-  får en adress per sajt: `geography-fa6a4--pr…` (svenska, `?lang=en` för
+  klassisk.html med flera).
+- **Lanserad 17 december 2026:** `firebase-hosting-merge.yml` har inget mål,
+  så en merge till main publicerar båda sajterna, och målet `en` har inte
+  längre `X-Robots-Tag: noindex`. Förhandsvisningarna
+  (`firebase-hosting-pull-request.yml`) har inte heller något mål och får en
+  adress per sajt: `geography-fa6a4--pr…` (svenska, `?lang=en` för
   engelska) och `allusstates--pr…` (engelska direkt).
-- **Lansering:** ta bort `target: sv` ur merge-arbetsflödet och
-  noindex-blocket ur målet `en` i firebase.json.
+- Domänen allusstates.com ligger hos Loopia (A 199.36.158.100 och TXT
+  `hosting-site=allusstates`, www som CNAME till allusstates.web.app).
+  Kopplad i Firebase 18 december 2026. Firebase CDN hade då kvar ett
+  cachat "Site Not Found" (404) för `/` från tiden innan domänen var
+  kopplad, medan `/?något` och `/allusstates.html` fungerade. En ny
+  publicering (merge till main) tömmer CDN:en för sajten.
+- `/` har `Cache-Control: no-cache` på båda sajterna (v124): utan det fick
+  `/` Firebase standard `max-age=3600`, och den som nyss varit inne fick
+  den gamla startsidan i upp till en timme efter en publicering.
 - Testa lokalt: `firebase emulators:start --only hosting` serverar `sv` och
   `en` på var sin port (emulatorn bryr sig inte om `ignore`).
 
@@ -337,7 +344,7 @@ målet `sv` är sajten `geography-fa6a4` (den svenska) och målet `en` sajten
 
 Det som är färdigt i koden men inte släppt på jonasgeografi.se än slås på
 på ett enda ställe: `SLAPPT` överst i `sprak.js` (`huvudstader` är `true`
-sedan v118, 12 december 2026; `usa` och `flaggblixt` är fortfarande `false`). Avslaget syns det inte alls för
+sedan v118, 12 december 2026, `usa` sedan v123, 17 december 2026; `flaggblixt` är fortfarande `false`). Avslaget syns det inte alls för
 besökarna, och sparade val från förr faller tillbaka till Länder och
 startsidan. Engelska sajten påverkas inte. Förhandsvisningar och lokala
 servrar visar sajten som den är släppt: lägg till `?visa=allt` i adressen

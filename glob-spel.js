@@ -6,8 +6,8 @@
 // regionens länder är täckta ("konturkarta") och avslöjar sin bild när
 // man hittar dem. Platt karta (Robinson) finns som alternativ vy.
 //
-// Det som är färdigt men inte släppt på svenska sajten än (USA:s
-// delstater, Flaggblixt; Huvudstäderna släpptes i v118) slås på på ETT
+// Det som är färdigt men inte släppt på svenska sajten än (Flaggblixt;
+// Huvudstäderna släpptes i v118, USA:s delstater i v123) slås på på ETT
 // ställe: SLAPPT överst i sprak.js. Koden frågar SPRAK.slappt('…') / SPRAK.tillat('usa');
 // ?visa=allt i adressen visar allt ändå.
 // ══════════════════════════════════════════════════════════════════════
@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '122';
+const V = '126';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -589,6 +589,19 @@ async function loadMarkers() {
 // går in på Huvudstäder, finns länken "Se en video om hur det funkar." till
 // hans huvudstadsvideo (Sydamerika), som spelas i sidans videoruta.
 const HUVUDSTAD_VIDEO = { text: 'Se en video om hur det funkar.', id: 'XXEq3nzAEWc' };
+// Jonas film där man lär sig alla USA:s delstater: en på svenska och en på
+// engelska (allusstates). Länkas i Utforskas ruta i USA (uppdateraOrdval),
+// på startknappen och med ▶ i spelvyn (regionVideo läser startknappen).
+const USA_VIDEO = {
+  id: SPRAK.lang === 'sv' ? 'upoY8oEWyGY' : '06CC0BhTVQI',
+  text: SPRAK.t('Se videon där du lär dig alla delstater!'),
+};
+// v124 (Jonas): den som kommer in i USA första gången (allusstates.com,
+// jonasgeografi.se/usa, en länk eller startknappen) ser filmen först, med
+// "Till spelet ▸" under och (v125) rubriken "Se en video om delstaterna"
+// ovanför, så att man förstår vad det är medan filmen laddar. En gång per enhet: nyckeln sätts när filmen visas,
+// också när man själv har spelat den med ▶ (oppnaVideo).
+const USA_VIDEO_SEDD = 'usa-video-sedd';
 const HUVUDSTAD = new Map();    // svenskt landnamn → {huvudstad, association, not, lat, lon}
 const huvudstadGj = { type: 'FeatureCollection', features: [] };
 let huvudstadPts = [];          // {gid, lng, lat, namn} för väggkartan
@@ -3080,7 +3093,13 @@ const ordEttLand = () => aktivSlug === 'usa' ? SPRAK.t('en delstat') : SPRAK.t('
 function uppdateraOrdval() {
   visaInfoUtfalld();
   const p = document.querySelector('#info-default p');
-  if (p) p.innerHTML = SPRAK.t('Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!', { ett: ordEttLand() });
+  const klicka = SPRAK.t('Klicka på {ett} på globen<br>för att se dess form och<br>läsa om det!', { ett: ordEttLand() });
+  // USA: en tydlig länk till filmen där man lär sig alla delstater (på låga
+  // telefoner en kortare rad, så att länken ryms, som Huvudstäders tips)
+  if (p) p.innerHTML = aktivSlug !== 'usa' ? klicka
+    : '<span class="hs-tips-lang">' + klicka + '</span><span class="hs-tips-kort">'
+      + SPRAK.t('Klicka på {ett}!', { ett: ordEttLand() }) + '</span>'
+      + '<br><button type="button" class="hs-video-lank usa-video-lank" data-video="' + USA_VIDEO.id + '">' + USA_VIDEO.text + '</button>';
   const uo = document.getElementById('utforsk-ord');
   if (uo) uo.textContent = ordLander();
   const so = document.getElementById('stang-ord');
@@ -3146,11 +3165,13 @@ function uppdateraUtforskStader() {
   if (so) so.textContent = 'staden';
   if (currentMode === 'explore') headerHint.textContent = 'Klicka på en vit cirkel för att upptäcka huvudstaden';
 }
-// Utforska + Huvudstäder: tipsets videolänk (HUVUDSTAD_VIDEO)
+// tipsets videolänk: Utforska + Huvudstäder (HUVUDSTAD_VIDEO) och USA:s
+// delstater (USA_VIDEO, länken bär sin film i data-video)
 infoDefault.addEventListener('click', e => {
-  if (!e.target.closest('.hs-video-lank')) return;
+  const l = e.target.closest('.hs-video-lank');
+  if (!l) return;
   e.stopPropagation();
-  oppnaVideo([HUVUDSTAD_VIDEO.id]);
+  oppnaVideo([l.dataset.video || HUVUDSTAD_VIDEO.id]);
 });
 document.querySelectorAll('#utforska-val .fraga-btn').forEach(b => b.addEventListener('click', () => {
   const vill = ['huvudstad', 'flagga'].includes(b.dataset.utforska) ? b.dataset.utforska : 'land';
@@ -3690,13 +3711,15 @@ function endSeterra() {
 // avvisar) och inte heller strängare: golvet låg länge på en sekund per
 // land, och då försvann äkta blixtrundor spårlöst — Sydamerika på 13 s
 // sparades men 12,9 s kastades, fast servern godkänner ner till 10 s.
+// Sydamerika sänktes 10 → 7 s i december 2026: en spelare klarade länderna
+// på 9,9 och 9,4 s (cirka 0,7 s per klick) och kom inte med på listan.
 // Golvet gäller sparande, uppladdning OCH visning.
 function rimligMinTid() {
   const k = HS_KEY || '';
   if (/glob-(afrika|asien|europa|usa)-highscores$/.test(k)) return 40;
   if (/glob-sverige-highscores$/.test(k)) return 22;
   if (/glob-(nordamerika|oceanien)-highscores$/.test(k)) return 11;
-  if (/glob-sydamerika-highscores$/.test(k)) return 10;
+  if (/glob-sydamerika-highscores$/.test(k)) return 7;
   if (/glob-vastindien-highscores$/.test(k)) return 7;
   if (/glob-world-highscores-alla$/.test(k)) return 170;
   if (/glob-world-highscores-100$/.test(k)) return 85;
@@ -4806,6 +4829,10 @@ delOverlay.addEventListener('click', e => {
 // USA:s delstater innan regionen är släppt på svenska sajten (sprak.js
 // SLAPPT): ingen startknapp (medaljerna och ▶ letar bland knapparna)
 if (!SPRAK.tillat('usa')) document.querySelector('.start-knappar .knapp[href="?region=usa"]')?.remove();
+else {
+  const uv = document.getElementById('start-video-usa');
+  if (uv) { uv.dataset.video = USA_VIDEO.id; uv.title = USA_VIDEO.text; }
+}
 // Alla flaggor (flaggalleriet) finns bara på svenska; knappen är en vanlig
 // länk, så klick-, medalj- och ▶-koden nedan väljer bara regionknapparna
 {
@@ -5476,6 +5503,7 @@ function nastaSteg() {
 
 // spelvyns genomgång startar när kameran har landat i regionen
 function spelTourVidBehov() {
+  if (usaVideoForst()) return;   // filmen först, genomgången när den stängs
   if (localStorage.getItem('speltur-klar')) return;
   let gjord = false;
   const kor = () => {
@@ -5527,12 +5555,47 @@ window.addEventListener('resize', () => {
 const videoModal = document.getElementById('video-modal');
 const videoIframe = document.getElementById('video-iframe');
 const videoDelar = document.getElementById('video-delar');
+const videoVidare = document.getElementById('video-vidare');
+const videoRubrik = document.getElementById('video-rubrik');
+// rubriken och "Till spelet" hör bara till filmen som visas först (usaVideoForst)
+function videoForstAv() {
+  videoModal.classList.remove('forst');
+  videoVidare.style.display = 'none';
+  videoRubrik.style.display = 'none';
+}
 let undertextTimers = [];
+let efterVideo = null;   // det som väntar på att filmen stängs (usaVideoForst)
 function stangVideo() {
   videoModal.style.display = 'none';
   videoIframe.src = '';
+  videoForstAv();
   undertextTimers.forEach(clearTimeout);
   undertextTimers = [];
+  const f = efterVideo;
+  efterVideo = null;
+  if (f) f();
+}
+function usaVideoSedd() {
+  try { return !!localStorage.getItem(USA_VIDEO_SEDD); } catch (e) { return true; }
+}
+// första gången i USA: filmen först. Stängs den (✕, "Till spelet", Esc,
+// klick bredvid) kommer spelgenomgången, om den inte redan är gjord —
+// kakfrågan väntar på båda (kakor.js).
+function usaVideoForst() {
+  if (aktivSlug !== 'usa' || usaVideoSedd()) return false;
+  oppnaVideo([USA_VIDEO.id]);
+  videoModal.classList.add('forst');
+  videoRubrik.textContent = SPRAK.t('Se en video om delstaterna');
+  videoRubrik.style.display = '';
+  videoVidare.textContent = SPRAK.t('Till spelet') + ' \u25B8';
+  videoVidare.style.display = '';
+  efterVideo = () => setTimeout(() => {
+    if (localStorage.getItem('speltur-klar')) return;
+    if (document.body.classList.contains('startlage')) return;   // hann tillbaka
+    if (introOverlay.style.display !== 'none') return;           // annan tur igång
+    startaTour(SPEL_TOUR, 'speltur-klar', null);
+  }, 500);
+  return true;
 }
 // Undertexterna tänds ändå när tittaren har "visa alltid" påslaget i sitt
 // YouTube-konto — cc_load_policy räcker inte. Spelar-API:t kan däremot
@@ -5563,6 +5626,9 @@ function spelaVideo(delar, start, startSek) {
 // avsnitt i stället för att börja om från början
 function oppnaVideo(delar, start, startSek) {
   window.flaggblixt?.stang();   // videon läser upp länder: ingen Flaggblixt-mikrofon samtidigt
+  efterVideo = null;            // en ny film ersätter en som väntade på att stängas
+  videoForstAv();
+  if (delar.includes(USA_VIDEO.id)) { try { localStorage.setItem(USA_VIDEO_SEDD, '1'); } catch (e) { /* privat läge */ } }
   start = Math.min(Math.max(start || 0, 0), delar.length - 1);
   videoDelar.innerHTML = '';
   videoDelar.style.display = delar.length > 1 ? 'flex' : 'none';
@@ -5625,7 +5691,7 @@ function uppdateraSpelVideo() {
   spelVideoKnapp.dataset.val = egen ? val : '';
   // en film utan egen titel i VAL_VIDEO_TITEL får världsdelens titel, inte
   // "undefined" (tabellerna ska hållas i takt, men en miss syns inte då)
-  spelVideoKnapp.title = (egen && VAL_VIDEO_TITEL[val]) || spelVideoTitel;
+  spelVideoKnapp.title = (egen && VAL_VIDEO_TITEL[val]) || (slug === 'usa' ? USA_VIDEO.text : spelVideoTitel);
 }
 spelVideoKnapp.addEventListener('click', () => {
   if (!spelVideoKnapp.dataset.video) return;
@@ -5639,6 +5705,7 @@ document.getElementById('spel-hjalp').addEventListener('click', () => {
   startaTour(SPEL_TOUR, 'speltur-klar', null);
 });
 document.getElementById('video-stang').addEventListener('click', stangVideo);
+videoVidare.addEventListener('click', stangVideo);
 videoModal.addEventListener('click', e => { if (e.target === videoModal) stangVideo(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;

@@ -12,7 +12,8 @@
 //                (glob-spel.js hämtar då inte ens assets/huvudstader.json).
 //                Släppt 12 december 2026 (v118).
 //   usa          regionen USA:s delstater: startknappen, ?region=usa och
-//                kompisutmaningar på USA (SPRAK.tillat)
+//                kompisutmaningar på USA (SPRAK.tillat).
+//                Släppt 17 december 2026 (v123).
 //   flaggblixt   Flaggblixt, säg flaggans land på en minut (flaggblixt.js)
 //
 // Se allt ändå (förhandsvisningar, testerna, Jonas): lägg till ?visa=allt i
@@ -22,7 +23,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 const SLAPPT = {
   huvudstader: true,
-  usa: false,
+  usa: true,
   flaggblixt: false,
 };
 
