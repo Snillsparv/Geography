@@ -592,9 +592,14 @@ try {
     }
     const malta = huvudstadGj.features.find(f => f.properties.namn === 'Valletta');
     const jakarta = huvudstadGj.features.find(f => f.properties.namn === 'Jakarta');
+    const ekv = HUVUDSTAD.get('Ekvatorialguinea');
     return { n: huvudstadGj.features.length, fel, valletta: malta && malta.geometry.coordinates,
-      jakarta: jakarta && jakarta.geometry.coordinates };
+      jakarta: jakarta && jakarta.geometry.coordinates,
+      ekv: ekv && { stad: ekv.huvudstad, not: ekv.not, prick: huvudstadGj.features.some(f => f.properties.namn === 'Ciudad de la Paz') } };
   })()`);
+  // Ekvatorialguinea bytte huvudstad i januari 2026 (Malabo → Ciudad de la Paz)
+  ok('Ekvatorialguineas huvudstad är Ciudad de la Paz (sedan januari 2026)',
+    plats.ekv && plats.ekv.stad === 'Ciudad de la Paz' && plats.ekv.prick && /Malabo/.test(plats.ekv.not || ''), JSON.stringify(plats.ekv));
   // Jakarta: Java är ritad ~2° söder om den riktiga — staden ska ligga på
   // den ritade Java (lat < -7.9), inte på Sumatras östkust
   ok('huvudstäderna ligger på sitt eget lands bild', plats.n >= 200 && plats.fel.length === 0
