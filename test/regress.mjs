@@ -2,6 +2,8 @@
 // statisk server på :8099:  npx http-server . -p 8099 -s
 // Kör:  TESTV=<dataversion> node test/regress.mjs
 import { chromium } from 'playwright-core';
+import { utanFirebase } from './lat-databas.mjs';
+import { testaTopplistor } from './topplistor.mjs';
 const BASE = process.env.TESTBASE || 'http://127.0.0.1:8099';
 const V = process.env.TESTV || '19';
 const results = [];
@@ -15,7 +17,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 // varje ny sida (browser.newPage går också hit) har ?visa=allt-läget på.
 // Bara testerna av själva brytarna (v115) tar en ren sida, utanVisaAllt.
 const VISA_ALLT = "try { localStorage.setItem('visa-allt', '1') } catch (e) {}";
-const utanVisaAllt = browser.newContext.bind(browser);
+// Ingen sida når den riktiga databasen: med nät hade testernas låtsasspelare
+// ("Testbarn") annars lagts upp på de riktiga topplistorna av synken.
+const nyKontext = browser.newContext.bind(browser);
+const utanVisaAllt = async (o) => { const c = await nyKontext(o); await utanFirebase(c); return c; };
 browser.newContext = async (o) => { const c = await utanVisaAllt(o); await c.addInitScript(VISA_ALLT); return c; };
 const page = await browser.newPage({ viewport: { width: 1100, height: 750 } });
 await page.addInitScript("localStorage.setItem('rundtur-klar','1'); localStorage.setItem('kakval','nej'); localStorage.setItem('feedback-tips-klar','1'); localStorage.setItem('flagg-tips-klar','1'); localStorage.setItem('huvudstad-tips-klar','1')");
@@ -290,7 +295,7 @@ try {
   ok('golvet speglar servern (Sydamerika 10 s)', await sp.evaluate('rimligMinTid()') === 10);
   ok('fmtTid: tiondelar med komma', await sp.evaluate(
     "fmtTid(13.7) === '0:13,7' && fmtTid(13) === '0:13' && fmtTid(83.4) === '1:23,4' && fmtTid(5.96) === '0:06'"));
-  // utmaningsknappen ska ligga FÖRE topp 30-listan (ingen hittade den längst ner)
+  // utmaningsknappen ska ligga FÖRE topplistan (ingen hittade den längst ner)
   ok('utmana-knappen ovanför topplistan', await sp.evaluate(`(() => {
     const b = document.getElementById('utmana-btn'), l = document.getElementById('highscore-list');
     return !!b && !!l && !!(b.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -315,12 +320,12 @@ try {
   ok('öva-del-tips öppnar delväljaren', await sp.evaluate(
     "delOverlay.classList.contains('active')"));
   await sp.evaluate("delOverlay.classList.remove('active')");
-  // rundan hamnar under 31 fejkade hundringar → plats-beskedet.
+  // rundan hamnar under 51 fejkade hundringar → plats-beskedet.
   // (sparaflödet går inte att köra på 127.0.0.1 — debugspärren window.spel
   // stoppar all sparning där — så listorna byggs direkt i lagringen)
   const notis = await sp.evaluate(`(async () => {
     const fejk = [];
-    for (let i = 0; i < 31; i++) fejk.push({ name: 'Fejk' + i, score: 100, time: 13, wrong: 0, date: 1700000000000 + i });
+    for (let i = 0; i < 51; i++) fejk.push({ name: 'Fejk' + i, score: 100, time: 13, wrong: 0, date: 1700000000000 + i });
     localStorage.setItem('cache-' + HS_KEY, JSON.stringify(fejk));
     const entry = { name: 'Testbarn', score: 59, time: 15.4, wrong: 9, date: Date.now() };
     localStorage.setItem('mina-' + HS_KEY, JSON.stringify([entry]));
@@ -328,7 +333,7 @@ try {
     const el = document.querySelector('#highscore-list .hs-plats');
     return el ? el.textContent : '(ingen notis)';
   })()`);
-  ok('placeringsbesked utanför topp 30', /plats 32 av 32/.test(notis), notis.slice(0, 90));
+  ok('placeringsbesked utanför topp 50', /plats 52 av 52/.test(notis), notis.slice(0, 90));
   // under golvet: rundan avvisas men spelaren får veta VARFÖR
   const blixt = await sp.evaluate(`(async () => {
     startSeterra();
@@ -4101,7 +4106,7 @@ try {
   ok('namnvakten friar riktiga namn', await vp.evaluate(`
     !olampligtNamn('Kalle') && !olampligtNamn('J.R') && !olampligtNamn('bajs')
     && !olampligtNamn('Nico') && !olampligtNamn('Gustav Stegeby')`));
-  // olämpliga poster i molnlistan varken visas eller tar topp 30-platser
+  // olämpliga poster i molnlistan varken visas eller tar platser på topplistan
   const html = await vp.evaluate(`(async () => {
     localStorage.setItem('cache-' + HS_KEY, JSON.stringify([
       { name: 'watchdominion.org', score: 100, time: 13, wrong: 0, date: 1700000000001 },
@@ -5458,6 +5463,9 @@ try {
 } catch (e) {
   ok('v124: delstatsfilmen först', false, String(e && e.stack || e).slice(0, 300));
 }
+
+// ── v127: en rad per namn, topp 50 och de egna topplistorna (test/topplistor.mjs) ──
+await testaTopplistor({ browser, BASE, ok });
 
 const fails = results.filter(r => !r.pass);
 console.log(`\n${results.length - fails.length}/${results.length} godkända`);

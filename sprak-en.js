@@ -149,20 +149,72 @@ window.SPRAK_EN = {
     'alla {n} länder · 100 % rätt · tid {tid}': 'all {n} states · 100% correct · time {tid}',
 
     // ── topplistor ──
-    'Topp 30': 'Top 30',
-    'Bäst poäng vinner — vid lika poäng snabbast tid': 'Best score wins — ties go to the fastest time',
+    'Topp {n}': 'Top {n}',
+    'Topp {n}: alla spelare': 'Top {n}: all players',
+    'Topp {n}: {lista}': 'Top {n}: {lista}',
+    'Bäst poäng vinner, vid lika poäng snabbast tid': 'Best score wins, ties go to the fastest time',
+    'En rad per namn. Bäst poäng vinner, vid lika poäng snabbast tid':
+      'One row per name. Best score wins, ties go to the fastest time',
     'Namn': 'Name',
     'Laddar topplista...': 'Loading the leaderboard…',
-    'Din runda: {p} % på {tid} — plats {n} av {total}. Här visas topp 30.':
-      'Your round: {p}% in {tid} — you’re #{n} of {total}. Showing the top 30.',
+    'Din runda: {p} % på {tid}, plats {n} av {total}. Här visas topp {antal}.':
+      'Your round: {p}% in {tid}, #{n} of {total}. The top {antal} are shown here.',
+    'Ditt bästa: {p} % på {tid}, plats {n} av {total}. Här visas topp {antal}.':
+      'Your best: {p}% in {tid}, #{n} of {total}. The top {antal} are shown here.',
+    'Din runda: {p} % på {tid}. {namn} har redan {bp} % på {btid}. Är det någon annan? Lägg till något i namnet nästa gång, så får du en egen rad!':
+      'Your round: {p}% in {tid}. {namn} already has {bp}% in {btid}. Is that someone else? Add something to your name next time to get your own row!',
     'Blixtsnabbt! Tider under {tid} kan topplistan tyvärr inte skilja från fusk, så rundan räknas inte här.':
       'Lightning fast! Sadly the leaderboard can’t tell times under {tid} from cheating, so this round doesn’t count here.',
     'Inga sparade resultat ännu.': 'No saved results yet.',
     '{region} — Bildquiz': '{region} — Picture Quiz',
     '{region} — Klassiskt Quiz': '{region} — Classic Quiz',
     'Inga resultat på den här enheten ännu — kör ett quiz!': 'No results on this device yet — play a quiz!',
-    'Topp 30 — alla spelare': 'Top 30 — all players',
     'Dina resultat på den här enheten': 'Your results on this device',
+
+    // ── egna topplistor (klassen, skolan, familjen …) ──
+    // (den engelska sidan har ingen startsida: koden skrivs in via topplistan)
+    'Egen lista': 'My group',
+    'Egna listor': 'My groups',
+    'Egen topplista': 'Group leaderboard',
+    'Egna topplistor': 'Group leaderboards',
+    '👥 Egna topplistor': '👥 Group leaderboards',
+    'Mina egna topplistor': 'My group leaderboards',
+    'Gör en egen topplista för klassen, skolan, familjen eller kompisgänget! Den syns bara för den som har koden. Alla som går med får sina sparade rundor där också, utöver den öppna topplistan.':
+      'Make your own leaderboard for your class, school, family or friends! Only people with the code can see it. Everyone who joins gets their saved rounds there too, in addition to the public leaderboard.',
+    'Skapa eller gå med i en lista': 'Create or join a leaderboard',
+    'Har du fått en kod?': 'Got a code?',
+    'Gå med': 'Join',
+    'Skapa en ny lista': 'Create a new one',
+    'Till exempel Klass 2B': 'For example Room 12',
+    'Skapa': 'Create',
+    'Skapar listan …': 'Creating the leaderboard…',
+    'Hämtar listan …': 'Loading the leaderboard…',
+    'Hittar ingen lista med den koden. Kolla att alla tecken stämmer.':
+      'No leaderboard has that code. Check that every character is right.',
+    'Topplistorna går inte att nå just nu. Kolla nätet och prova igen.':
+      'Can’t reach the leaderboards right now. Check your connection and try again.',
+    'Vill du vara med på den här topplistan? Rundor du sparar från och med nu hamnar både här och på den öppna topplistan.':
+      'Want to join this leaderboard? Rounds you save from now on go both here and on the public leaderboard.',
+    'Ja, jag vill vara med!': 'Yes, count me in!',
+    'Nu är du med! 🎉 Spela en runda och spara den med ditt namn, så syns du på listan.':
+      'You’re in! 🎉 Play a round and save it with your name, and you’ll show up on the leaderboard.',
+    'Listan är klar, och du är redan med! Bjud in de andra med koden eller länken.':
+      'Your leaderboard is ready, and you’re already on it! Invite the others with the code or the link.',
+    'Bjud in fler med koden eller länken.': 'Invite more people with the code or the link.',
+    'Skicka länken eller skriv koden på tavlan. Koden skrivs in under 👥 Egen topplista på startsidan.':
+      'Send the link or write the code on the board. The code goes in under 🏆 Leaderboard, in the 👥 My group tab.',
+    'Tips för skolan: använd bara förnamn eller smeknamn. Du som skapade listan kan ta bort rader, men bara på den här enheten.':
+      'At school, stick to first names or nicknames. You created this leaderboard, so you can remove rows, but only on this device.',
+    'Var med på topplistan {namn} i {sajt}! {url}': 'Join the {namn} leaderboard on {sajt}! {url}',
+    'Listans kod: <b>{kod}</b>': 'Leaderboard code: <b>{kod}</b>',
+    'Bjud in': 'Invite',
+    'Bjud in fler': 'Invite more people',
+    'Lämna': 'Leave',
+    'Säkert?': 'Sure?',
+    'Ta bort raden': 'Remove row',
+    'Ta bort?': 'Remove?',
+    'Rundan hamnar också på {listor}': 'This round also goes on {listor}',
+    'Ingen har sparat en runda här ännu. Bli först!': 'No one has saved a round here yet. Be the first!',
 
     // ── flyttkoden ──
     'Byter du enhet — eller har gamla resultat i Safari\n        som inte syns i appen? Flyttkoden tar med dem hit.':
@@ -176,6 +228,7 @@ window.SPRAK_EN = {
     'Kopierad! Klistra in den under Mina resultat på nya stället.': 'Copied! On your new device, paste it under 🏠 Mine.',
     'Markera och kopiera koden ovan.': 'Select and copy the code above.',
     '{n} resultat inlästa! 🎉': v => (+v.n === 1 ? '{n} result imported! 🎉' : '{n} results imported! 🎉'),
+    'Dina egna topplistor är inlästa! 🎉': 'Your group leaderboards are imported! 🎉',
     'Inget nytt att läsa in — allt fanns redan här.': 'Nothing new to import — everything was already here.',
 
     // ── utmaningar ──
