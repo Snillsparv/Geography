@@ -287,6 +287,11 @@
     const el = document.getElementById('video-modal');
     return !el || el.style.display === 'none';
   };
+  // och inte ovanpå inbjudan till en egen topplista (?lista=, v127)
+  const listaDold = () => {
+    const el = document.getElementById('lista-modal');
+    return !el || el.style.display === 'none';
+  };
   const params = new URLSearchParams(location.search);
   // undersidor (lärarsidan m.fl.) har ingen rundtur att vänta på
   const spelsida = location.pathname === '/' || /(glob|allusstates)\.html$/.test(location.pathname);
@@ -303,7 +308,7 @@
     try { return !!localStorage.getItem(vantarPa); } catch (e) { return true; }
   };
   const prova = () => {
-    if (!turKlar() || !introDold() || !videoDold()) { setTimeout(prova, 700); return; }
+    if (!turKlar() || !introDold() || !videoDold() || !listaDold()) { setTimeout(prova, 700); return; }
     meny();
   };
   if (document.readyState === 'loading') {

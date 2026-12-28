@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=125">
+  <link rel="stylesheet" href="style.css?v=127">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=125"></script>
+  <script src="sprak.js?v=127"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -133,11 +133,23 @@
       text-align: center; pointer-events: none; color: #7ea6c4; font-size: .92rem; }
     .start-version { position: fixed; left: 12px; bottom: 8px; color: #46627e;
       font-size: .72rem; pointer-events: none; }
-    /* lärarlänken syns bara i startläget, diskret ovanför versionsraden */
-    .larare-lank { position: fixed; left: 12px; bottom: 26px; color: #7ea6c4;
-      font-size: .78rem; text-decoration: none; z-index: 55; display: none; }
-    .larare-lank:hover { color: #ffdc32; }
-    body.startlage .larare-lank { display: block; }
+    /* De egna topplistorna och lärarsidan: diskreta länkar i startläget, på
+       samma rad som versionen (under knapparna på alla skärmar). På mobilen
+       och den stående plattan står de bredvid ljudknappen, som låg ovanpå
+       lärarlänken när den stod längst ut, och till vänster om eller ovanför
+       "Installera appen" (mitt på nederkanten). */
+    .start-lankar { position: fixed; left: 88px; bottom: 7px; z-index: 55; display: none;
+      gap: 5px 16px; align-items: flex-start; }
+    body.startlage .start-lankar { display: flex; }
+    .start-lankar > * { max-width: 190px; padding: 0; border: none; background: none;
+      color: #7ea6c4; font: inherit; font-size: .78rem; line-height: 1.3; text-decoration: none;
+      cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .start-lankar > :hover { color: #ffdc32; }
+    @media (max-width: 900px) {
+      .start-lankar { left: 58px; bottom: 32px; flex-direction: column; }
+      .start-lankar > * { max-width: 128px; }
+    }
+    @media (max-width: 480px) { .start-lankar { bottom: 55px; } }
     .start-knappar { position: absolute; bottom: 6vh; left: 50%; transform: translateX(-50%);
       width: min(900px, 96vw); display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .start-knappar .knapp { position: relative; padding: 14px 22px; border-radius: 16px;
@@ -1059,6 +1071,64 @@
     .hs-flikar button { flex: 1; padding: 8px 10px; border-radius: 10px; border: none;
       background: #0b1a2c; color: #9fc3e0; font-weight: 800; cursor: pointer; }
     .hs-flikar button.aktiv { background: #ffdc32; color: #08131f; }
+    /* flikarna är så breda som sin text, så att "Egen lista" ryms på mobilen;
+       ett långt listnamn kortas */
+    .hs-flikar button { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #hs-flik-alla, #hs-flik-mina { flex-shrink: 0; }
+    #topplista-innehall h3 { margin-bottom: 8px; }
+    /* ── Egna topplistor (klassen, skolan, familjen …) ── */
+    .lista-gul, .lista-bla { padding: 9px 18px; border-radius: 10px; border: none;
+      font: inherit; font-size: .92rem; font-weight: 800; cursor: pointer; }
+    .lista-gul { background: #ffdc32; color: #08131f; box-shadow: 0 3px 0 #0006; }
+    .lista-bla { background: #1d3550; color: #cfe3f4; font-weight: 700; }
+    .lista-gul:disabled, .lista-bla:disabled { opacity: .5; cursor: default; }
+    /* en flik per lista, på slutsidan och i modalen när man har flera */
+    .lista-flikar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+      margin-bottom: 12px; }
+    .lista-flikar button { max-width: 100%; padding: 6px 12px; border-radius: 999px; border: none;
+      background: #0b1a2c; color: #9fc3e0; font: inherit; font-size: .82rem; font-weight: 800;
+      cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lista-flikar button.aktiv { background: #ffdc32; color: #08131f; }
+    /* slutsidans lista rullar i sin egen ruta: flikarna, eller rubriken när
+       man inte har några, står kvar överst (i panelens färg) */
+    #highscore-list > .lista-flikar, #highscore-list > h3:first-child { position: sticky; top: 0;
+      z-index: 1; margin-bottom: 8px; padding-bottom: 6px; background: #0c1b2e; }
+    @media (max-width: 900px) {
+      #highscore-list > .lista-flikar, #highscore-list > h3:first-child { background: #172439; }
+    }
+    /* rutan under den egna listan: koden och vägen till alla ens listor */
+    .lista-ruta { margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: #0a1526; border: 1px dashed rgba(255,220,50,.35); font-size: .88rem;
+      line-height: 1.45; color: #9fc3e0; }
+    .lista-ruta p { margin-bottom: 10px; }
+    .lista-ruta b { color: #ffdc32; letter-spacing: .12em; }
+    /* skaparens kryss: första trycket frågar, det andra tar bort */
+    .hs-bort { padding: 4px 9px; border-radius: 8px; border: none; background: #1d3550;
+      color: #9fc3e0; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+    .hs-bort.saker, .lista-bla.saker { background: #c0392b; color: #fff; }
+    .modal-lista { margin: -2px 0 10px; color: #ffdc32; font-size: .85rem; font-weight: 700;
+      overflow-wrap: anywhere; }
+    .modal-lista:empty { display: none; }
+    /* själva rutan (.utm-modal + .feedback-kort) */
+    .lista-falt { display: flex; gap: 8px; }
+    .lista-falt input { flex: 1; min-width: 0; }
+    #lista-kod { text-transform: uppercase; letter-spacing: .1em; }
+    #lista-kod::placeholder { opacity: .45; }
+    #lista-status { margin-top: 12px; color: #ffdc32; font-size: .9rem; line-height: 1.4; }
+    #lista-status:empty { display: none; }
+    .lista-minrad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px;
+      margin-bottom: 6px; border-radius: 10px; background: #0b1a2c; font-size: .9rem; }
+    .lista-minrad b { flex: 1 1 100px; min-width: 0; overflow-wrap: anywhere; }
+    .lista-minrad span { color: #ffdc32; font-weight: 700; letter-spacing: .1em; }
+    .lista-minrad .lista-bla { padding: 6px 11px; font-size: .8rem; }
+    @media (max-width: 480px) {
+      .lista-minrad b { flex-basis: 100%; }
+      .lista-minrad span { flex: 1; }
+    }
+    #lista-kort-kod { margin: 4px 0 14px; padding: 12px; border-radius: 14px; background: #0b1a2c;
+      color: #ffdc32; text-align: center; font-size: clamp(2rem, 11vw, 2.9rem); font-weight: 800;
+      line-height: 1.1; letter-spacing: .14em; text-indent: .14em; user-select: all; }
+    #lista-modal .feedback-knappar { flex-wrap: wrap; }
     #topplista-stang { margin-top: 12px; padding: 9px 18px; border-radius: 10px; border: none;
       background: #1d3550; color: #cfe3f4; font-weight: 700; cursor: pointer; }
     .resa-pass { width: min(480px, 94vw); max-height: 90vh; overflow-y: auto;
@@ -1193,7 +1263,11 @@
     <div id="ladd-info"></div>
   </div>
   <span class="start-version" id="start-version"></span>
-  <a class="larare-lank" href="larare.html">&#127822; F&ouml;r l&auml;rare</a>
+  <div class="start-lankar">
+    <!-- texten sätts av glob-spel.js (uppdateraListKnappar): listans namn när man har en -->
+    <button id="start-lista" class="ph-no-capture" type="button">&#128101; Egen topplista</button>
+    <a class="larare-lank" href="larare.html">&#127822; F&ouml;r l&auml;rare</a>
+  </div>
   <div class="start-knappar" id="start-knappar">
     <a class="knapp k9" id="resa-knapp" href="#" title="Kampanjl&auml;get: res v&auml;rldsdel f&ouml;r v&auml;rldsdel">&#129523; Jorden runt</a>
     <a class="knapp k5" href="?region=sydamerika">Sydamerika
@@ -1281,7 +1355,8 @@
   </div>
 </div>
 
-<!-- Topplistan: global + personlig (den h&auml;r enheten) -->
+<!-- Topplistan: alla, den egna listan (klassen, familjen &hellip;) och de egna
+     rundorna (den h&auml;r enheten). Mittenfliken heter som listan (glob-spel.js). -->
 <div id="topplista-modal" style="display:none">
   <div class="resa-pass">
     <button class="modal-kryss" id="topplista-kryss" title="St&auml;ng" data-t-title>&#10005;</button>
@@ -1289,10 +1364,60 @@
     <p class="resa-info" id="topplista-region"></p>
     <div class="hs-flikar">
       <button id="hs-flik-alla" class="aktiv" data-t>&#127757; Alla</button>
+      <button id="hs-flik-egen" class="ph-no-capture">&#128101; Egen lista</button>
       <button id="hs-flik-mina" data-t>&#127968; Mina</button>
     </div>
     <div id="topplista-innehall"></div>
     <button id="topplista-stang" data-t>St&auml;ng</button>
+  </div>
+</div>
+
+<!-- Egna topplistor: skapa en, g&aring; med via kod eller l&auml;nk, dela koden
+     (glob-spel.js, "Egna topplistor"). ph-no-capture h&auml;r, p&aring; fliken och p&aring;
+     startsidans l&auml;nk: listans namn och kod ska inte med i statistiken. -->
+<div id="lista-modal" class="utm-modal ph-no-capture" style="display:none">
+  <div class="feedback-kort">
+    <button class="modal-kryss" id="lista-kryss" type="button" title="St&auml;ng" data-t-title>&#10005;</button>
+    <div id="lista-start">
+      <h2 data-t>&#128101; Egna topplistor</h2>
+      <p id="lista-intro"></p>
+      <div id="lista-mina"></div>
+      <label for="lista-kod" data-t>Har du f&aring;tt en kod?</label>
+      <form class="lista-falt" id="lista-kod-form">
+        <input id="lista-kod" type="text" maxlength="200" placeholder="K7MXQ2"
+               autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="lista-gul" type="submit" data-t>G&aring; med</button>
+      </form>
+      <label for="lista-namn" data-t>Skapa en ny lista</label>
+      <form class="lista-falt" id="lista-namn-form">
+        <input id="lista-namn" type="text" maxlength="30" placeholder="Till exempel Klass 2B"
+               data-t-placeholder autocomplete="off">
+        <button class="lista-gul" type="submit" data-t>Skapa</button>
+      </form>
+      <div id="lista-status" role="status"></div>
+    </div>
+    <div id="lista-fraga" style="display:none">
+      <h2 id="lista-fraga-rubrik"></h2>
+      <p id="lista-fraga-text" role="status"></p>
+      <div class="feedback-knappar">
+        <button class="lista-gul" id="lista-ja" type="button" data-t>Ja, jag vill vara med!</button>
+        <button class="lista-bla" id="lista-nej" type="button" data-t>Inte nu</button>
+        <button class="lista-gul" id="lista-kor" type="button" data-t>Nu k&ouml;r vi!</button>
+      </div>
+    </div>
+    <div id="lista-kort" style="display:none">
+      <h2 id="lista-kort-rubrik"></h2>
+      <p id="lista-kort-text"></p>
+      <div id="lista-kort-kod"></div>
+      <p data-t>Skicka l&auml;nken eller skriv koden p&aring; tavlan. Koden skrivs in under &#128101; Egen topplista p&aring; startsidan.</p>
+      <p id="lista-kort-skapare" data-t>Tips f&ouml;r skolan: anv&auml;nd bara f&ouml;rnamn eller smeknamn. Du som skapade listan kan ta bort rader, men bara p&aring; den h&auml;r enheten.</p>
+      <input id="lista-lank" type="text" readonly>
+      <div class="feedback-knappar">
+        <button class="lista-gul" id="lista-dela" type="button" data-t>Dela &#128232;</button>
+        <button class="lista-bla" id="lista-kopiera" type="button" data-t>Kopiera l&auml;nken</button>
+        <button class="lista-bla" id="lista-klar" type="button" data-t>St&auml;ng</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1692,6 +1817,7 @@
       <input type="text" id="modal-name" placeholder="Skriv ditt namn..." maxlength="20" data-t-placeholder>
       <button id="modal-save" data-t>Spara</button>
     </div>
+    <div class="modal-lista" id="modal-lista"></div>
     <button class="modal-skip" id="modal-skip" data-t>Hoppa &ouml;ver</button>
   </div>
 </div>
@@ -1704,12 +1830,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=125"></script>
-<script src="glob-spel.js?v=125"></script>
+<script src="kakor.js?v=127"></script>
+<script src="glob-spel.js?v=127"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=125"></script>
+<script src="flaggtavla.js?v=127"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=125"></script>
+<script src="flaggblixt.js?v=127"></script>
 
 </body>
 </html>

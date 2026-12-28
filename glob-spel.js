@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '125';
+const V = '127';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -3760,9 +3760,7 @@ function migreraGamlaKorningar() {
   let nya = 0;
   for (const e of egna) if (!finns.has(e.date)) { mina.push(e); nya++; }
   if (!nya) return;
-  mina.sort((a, b) => b.score - a.score || a.time - b.time);
-  if (mina.length > 30) mina.length = 30;
-  localStorage.setItem('mina-' + HS_KEY, JSON.stringify(mina));
+  localStorage.setItem('mina-' + HS_KEY, JSON.stringify(kapaMina(mina)));
 }
 // den sammanslagna världslistan cachas också under egen nyckel — när den
 // låg i HS_KEY laddade synken upp ANDRAS (rensade) poster igen från
@@ -3771,115 +3769,134 @@ function getCachadeHighscores(nyckel = HS_KEY) {
   try { return JSON.parse(localStorage.getItem('cache-' + nyckel)) || []; }
   catch { return []; }
 }
-// golvet läggs FÖRE topp 30-kapningen — annars upptar dolda fuskposter
-// platserna och äkta resultat trillar ur listan. Hela den sorterade listan
-// sparas undan så "din placering" går att räkna ut även utanför topp 30.
-let senasteHelaListan = [];
-function toppNTid(list, minTid) {
-  const ok = list.filter(e => e.time >= minTid && !olampligtNamn(e.name));
-  ok.sort((a, b) => b.score - a.score || a.time - b.time);
-  senasteHelaListan = ok;
-  return ok.length > 30 ? ok.slice(0, 30) : ok;
+// rundorna (deras date) som den här enheten har på en delad lista
+function uppladdade(nyckel) {
+  try { return JSON.parse(localStorage.getItem('uppe-' + nyckel)) || []; }
+  catch { return []; }
 }
-// På den DELADE listan räknas den här webbläsaren som en spelare per namn:
-// kör man tio rundor som "Jonas" ska bara det bästa försöket ligga där, inte
-// tio rader. "Mina resultat" (getLocalHighscores) rörs aldrig — där ska alla
-// försök finnas kvar.
+// ── En rad per namn ──
+// De delade listorna visar varje namn EN gång, med namnets bästa runda.
 //
-// Identiteten är webbläsaren själv: bara VÅRA egna poster går att känna igen
-// (de ligger under mina-nyckeln, och date binder ihop lokalt med delat), så
-// varje webbläsare städar efter sig i den delade listan. Namnet ensamt duger
-// inte som nyckel — två olika personer som båda heter Anna ska få varsin rad.
-const namnNyckel = e => (e.name || '').trim().toLowerCase();
+// Före v127 räknades samma namn från olika enheter som olika personer (två
+// olika Anna skulle få varsin rad), och bara webbläsaren själv städade bort
+// sina sämre rundor. Det räckte inte: "Mina" rymmer 30 rundor per lista, och
+// allt en flitig spelare körde utöver dem kändes aldrig igen och låg kvar.
+// I december 2026 hade ett enda namn 25 av de 50 översta platserna i
+// Sydamerika, och en lärare skrev att listorna var tapetserade.
+//
+// Den som delar namn med någon snabbare får veta det när rundan är sparad
+// (renderHighscores), och kan lägga till något i namnet för en egen rad.
+const TOPP_ANTAL = 50;    // så många rader visar de delade listorna
+const MINA_ANTAL = 30;    // så många rundor per lista sparas på enheten
+// bäst poäng, sedan snabbast tid, och är det också lika den som var först
+const bastForst = (a, b) => b.score - a.score || a.time - b.time || a.date - b.date;
+const battre = (a, b) => bastForst(a, b) < 0;
+// "Kalle  K" med två mellanslag ser likadant ut i listan som med ett
+const namnNyckel = e => (e.name || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 function bastaPerNamn(list) {
   const bast = new Map();
   for (const e of list) {
     const n = namnNyckel(e);
-    const f = bast.get(n);
-    if (!f || e.score > f.score || (e.score === f.score && e.time < f.time)) bast.set(n, e);
+    if (!bast.has(n) || battre(e, bast.get(n))) bast.set(n, e);
   }
   return [...bast.values()];
 }
-// våra egna poster: allihop, och de som får representera oss utåt
-function egnaPoster(local, minTid) {
-  const alla = new Set(local.map(e => e.date));
-  const basta = new Set(bastaPerNamn(local.filter(e => e.time >= minTid)).map(e => e.date));
-  return {
-    alla, basta,
-    egenSamre: e => alla.has(e.date) && !basta.has(e.date),
-    utanSamre: lista => lista.filter(e => !alla.has(e.date) || basta.has(e.date)),
-  };
+// Hela listan i ordning. Golvet och namnvakten läggs FÖRST, annars tar dolda
+// fuskposter upp platser. Vyerna visar de TOPP_ANTAL översta, resten behövs
+// för "plats 212 av 645".
+function enRadPerNamn(list, minTid) {
+  return bastaPerNamn(list.filter(e => e.time >= minTid && !olampligtNamn(e.name))).sort(bastForst);
 }
-async function getHighscores() {
+// Den egna listan rymmer de MINA_ANTAL bästa rundorna, men varje namns bästa
+// är alltid kvar: på en delad enhet (klassens platta) trängde de snabbaste
+// annars ut alla andra, och deras rundor kändes inte igen som våra.
+function kapaMina(mina) {
+  mina.sort(bastForst);
+  const kvar = new Set(bastaPerNamn(mina));
+  let platser = MINA_ANTAL - kvar.size;
+  return mina.filter(e => kvar.has(e) || platser-- > 0);
+}
+
+// Hämtar en delad lista (null = den öppna, annars en av de egna listorna) och
+// ser till att våra egna rundor stämmer där: namnets bästa läggs upp, och
+// rader från oss som ändå inte syns tas bort. Ger hela listan i ordning.
+// nyss: rundan som just sparades. Den ska ut även om den inte rymdes i "Mina".
+async function getHighscores(lista = null, nyss = null) {
   // listans nyckel läses en gång: växlar man läge (Bildquiz, Huvudstäder)
   // medan listan laddar får rundorna inte hamna i fel lista
-  const nyckel = HS_KEY;
+  const nyckel = listNyckel(lista);
   const minTid = rimligMinTid();
+  // Odelade rundor hör hemma i "Mina": spelaren har inte tryckt Spara på dem,
+  // och de får varken laddas upp eller tränga undan en runda som är sparad.
   const local = getLocalHighscores();
-  const egna = egnaPoster(local, minTid);
-  // reservvyn (offline eller trasig läsning): egna resultat + senast
-  // nedladdade listan
+  if (nyss && !window.spel && !local.some(e => e.date === nyss.date)) local.push(nyss);
+  // en egen lista räknar rundorna från det att man gick med
+  const delade = local.filter(e => !e.odelad && (!lista || e.date >= lista.sedan));
+  // reservvyn (offline eller trasig läsning): egna rundor + senast hämtade
   const lokalVy = () => {
-    const seen = new Set(local.map(e => e.date));
-    // odelade rundor hör hemma i "Mina", inte i ens egen bild av den
-    // delade listan — ingen annan ser dem där, och listan ska se likadan
-    // ut för alla
-    const merged = local.filter(e => !e.odelad);
-    for (const e of getCachadeHighscores(nyckel)) if (!seen.has(e.date)) merged.push(e);
-    return toppNTid(egna.utanSamre(merged), minTid);
+    const sedda = new Set(delade.map(e => e.date));
+    return enRadPerNamn([...delade, ...getCachadeHighscores(nyckel).filter(e => !sedda.has(e.date))], minTid);
   };
   if (!firebaseDB) return lokalVy();
   try {
-    const snap = await firebaseDB.ref('highscores/' + nyckel).once('value');
-    const remote = [];
-    const egnaSamre = {};
-    snap.forEach(child => {
-      const v = child.val();
-      remote.push(v);
-      // egna sämre försök som ligger kvar delat: de syns inte hos oss, men
-      // skulle annars stå kvar hos alla andra. Bara vi kan känna igen dem.
-      if (egna.egenSamre(v)) egnaSamre[child.key] = null;
+    const ref = firebaseDB.ref('highscores/' + nyckel);
+    const snap = await ref.once('value');
+    const rader = [];
+    const borta = new Map();   // rundans date → när listans skapare tog bort den
+    snap.forEach(barn => {
+      const m = lista && LISTA_BORT_RX.exec(barn.key);
+      if (m) borta.set(+m[1], barn.val().date);
+      else rader.push({ key: barn.key, e: barn.val() });
     });
-    if (Object.keys(egnaSamre).length > 0) {
-      firebaseDB.ref('highscores/' + nyckel).update(egnaSamre).catch(() => {});
+    const synliga = rader.map(r => r.e).filter(e => !borta.has(e.date));
+    // en borttagen runda tar med sig det namnets äldre rundor härifrån,
+    // annars hade den näst bästa dykt upp i stället
+    const borttaget = new Map();
+    for (const e of delade) {
+      const nar = borta.get(e.date), n = namnNyckel(e);
+      if (nar && nar > (borttaget.get(n) || 0)) borttaget.set(n, nar);
     }
-    const remoteDates = new Set(remote.map(e => e.date));
-    // synka aldrig upp omöjliga lokala poster (t.ex. gamla fuskresultat) —
-    // reglerna avvisar dem och skulle då stoppa hela uppladdningen. Aldrig
-    // egna sämre försök (städningen ovan hade bara ekat tillbaka), och
-    // aldrig odelade rundor — spelaren har inte tryckt Spara på dem.
-    const localOnly = local.filter(e =>
-      !remoteDates.has(e.date) && e.time >= minTid && egna.basta.has(e.date)
-      && !e.odelad && !olampligtNamn(e.name));
-    if (localOnly.length > 0) {
-      const updates = {};
-      for (const e of localOnly) {
-        const newKey = firebaseDB.ref('highscores/' + nyckel).push().key;
-        updates[newKey] = e;
-      }
-      await firebaseDB.ref('highscores/' + nyckel).update(updates);
-      remote.push(...localOnly);
+    const vara = enRadPerNamn(delade.filter(e => !(e.date <= borttaget.get(namnNyckel(e)))), minTid);
+    const bast = new Map(enRadPerNamn(synliga, minTid).map(e => [namnNyckel(e), e]));
+    // Upp: bara det som skulle synas, alltså slår det som redan står på namnet.
+    // En i taget, så att en runda som reglerna avvisar inte stoppar de andra.
+    const upp = await Promise.all(vara
+      .filter(e => !bast.has(namnNyckel(e)) || battre(e, bast.get(namnNyckel(e))))
+      .map(e => ref.push(deladRad(e)).then(() => e, fel => { console.warn('Firebase write failed:', fel); return null; })));
+    for (const e of upp) if (e) { synliga.push(e); bast.set(namnNyckel(e), e); }
+    // Ner: våra egna rader som namnets bästa döljer. Bara vi känner igen dem:
+    // rundorna i "Mina", och dem vi minns att vi lagt upp (en runda kan ha
+    // trillat ur "Mina" sedan dess, på en enhet som många delar på).
+    const vart = new Set([...delade.map(e => e.date), ...uppladdade(nyckel)]);
+    const ner = {}, uppe = upp.filter(Boolean).map(e => e.date);
+    for (const { key, e } of rader) {
+      if (!vart.has(e.date)) continue;
+      const b = bast.get(namnNyckel(e));
+      if (b && b !== e && (battre(b, e) || b.date === e.date)) ner[key] = null;
+      else uppe.push(e.date);
     }
-    const seen = new Set(remote.map(e => e.date));
-    const merged = [...remote];
-    for (const e of local) if (!seen.has(e.date) && !e.odelad) merged.push(e);
-    const lista = toppNTid(egna.utanSamre(merged), minTid);
-    localStorage.setItem('cache-' + nyckel, JSON.stringify(lista));
-    return lista;
+    if (Object.keys(ner).length) ref.update(ner).catch(() => {});
+    localStorage.setItem('uppe-' + nyckel, JSON.stringify(uppe));
+    const hela = enRadPerNamn(synliga, minTid);
+    localStorage.setItem('cache-' + nyckel, JSON.stringify(hela.slice(0, TOPP_ANTAL)));
+    return hela;
   } catch (e) {
     console.warn('Firebase read failed, using local:', e);
     return lokalVy();
   }
 }
+// raden som går till databasen: exakt de här fälten, reglernas $other-spärr
+// avvisar allt annat (t.ex. flaggan odelad)
+const deladRad = ({ name, score, time, wrong, date }) => ({ name, score, time, wrong, date });
+// Sparar rundan på enheten. Till de delade listorna går den när listan ritas
+// (renderHighscores → getHighscores), och först när spelaren tryckt Spara.
 async function saveHighscore(name, score, time, wrong, odelad) {
   // omöjliga resultat sparas aldrig: quiz utan länder eller orimligt snabbt
   // (databasreglerna avvisar dem också på serversidan)
   if (!seterraTotal || time < rimligMinTid()) return null;
   const entry = { name, score, time, wrong, date: Date.now() };
-  // odelade rundor (målgångens autosparning) finns BARA i den egna
-  // listan: flaggan håller dem borta från delade listan och synken, och
-  // den får aldrig följa med i en uppladdning — reglernas $other-spärr
-  // skulle avvisa hela skrivningen
+  // odelade rundor (målgångens autosparning) finns BARA i den egna listan:
+  // flaggan håller dem borta från de delade listorna
   if (odelad) entry.odelad = true;
   // felsökningsläget (window.spel aktivt) sparar INGENTING — inte ens
   // lokalt, för allt i HS_KEY synkas förr eller senare upp till den
@@ -3888,34 +3905,7 @@ async function saveHighscore(name, score, time, wrong, odelad) {
   const local = getLocalHighscores();
   local.push(entry);
   window.kakSpara?.('resultat_sparat', { lista: HS_KEY, poang: entry.score, tid: entry.time });
-  local.sort((a, b) => b.score - a.score || a.time - b.time);
-  if (local.length > 30) local.length = 30;
-  localStorage.setItem('mina-' + HS_KEY, JSON.stringify(local));
-  if (odelad) return entry;
-  if (firebaseDB) {
-    try {
-      await firebaseDB.ref('highscores/' + HS_KEY).push(entry);
-      const snap = await firebaseDB.ref('highscores/' + HS_KEY).orderByChild('score').once('value');
-      const all = [];
-      snap.forEach(child => { all.push({ key: child.key, ...child.val() }); });
-      all.sort((a, b) => b.score - a.score || a.time - b.time);
-      // trimma till topp 30, rensa bort omöjliga tider som ligger kvar sedan
-      // tidigare versioner, och lämna bara vårt bästa försök per namn kvar —
-      // annars växer listan med samma spelare om och om igen
-      const minTid = rimligMinTid();
-      const egna = egnaPoster(local, minTid);
-      const removes = {};
-      let kvar = 0;
-      for (const e of all) {
-        if (e.time < minTid || kvar >= 30 || egna.egenSamre(e)
-            || olampligtNamn(e.name)) removes[e.key] = null;
-        else kvar++;
-      }
-      if (Object.keys(removes).length > 0) {
-        await firebaseDB.ref('highscores/' + HS_KEY).update(removes);
-      }
-    } catch (e) { console.warn('Firebase write failed:', e); }
-  }
+  localStorage.setItem('mina-' + HS_KEY, JSON.stringify(kapaMina(local)));
   return entry;
 }
 // tider lagras med tiondels sekund sedan v72 — äldre poster är hela
@@ -3928,10 +3918,9 @@ function fmtTid(t) {
 // ── Namnvakt: topplistorna är en publik yta i ett barnspel ──
 // En besökare la in en slaktfilmssajts adress som "namn" på 13 listor
 // (föräldrarapport). Vakten jobbar i flera lager: visningen tvättar allt
-// som renderas, topp 30 släpper inte in olämpliga poster, sparandet vägrar
-// med vänligt besked, synken laddar aldrig upp olämpliga lokala poster
-// (annars återuppstår raderade poster från spammarens egen enhet), och
-// delnings-städningen plockar bort skräp som ändå smugit sig in i molnet.
+// som renderas, topplistorna släpper inte in olämpliga poster, sparandet
+// vägrar med vänligt besked, och synken laddar aldrig upp olämpliga lokala
+// poster (annars återuppstår raderade poster från spammarens egen enhet).
 // Databasreglerna har samma URL-spärr serverside (database.rules.json).
 const NAMN_URL_RX = new RegExp(
   'https?:|www\\.|@|\\.(se|com|nu|net|org|io|xyz|info|online|site|top|fun|live|' +
@@ -3977,71 +3966,149 @@ function olampligtNamn(n) {
 }
 const visningsNamn = n => olampligtNamn(n) ? '•••' : n;
 
-function hsTabellHtml(list, highlightEntry, rubrik) {
-  let html = `<h3>${rubrik || SPRAK.t('Topp 30')}</h3>` +
-    `<div class="hs-sortinfo">${SPRAK.t('Bäst poäng vinner — vid lika poäng snabbast tid')}</div>` +
+// o.perNamn: listan har en rad per namn (de delade listorna)
+// o.bort: listans skapare får ett kryss på varje rad (data-rad = radens nummer)
+function hsTabellHtml(list, highlightEntry, rubrik, o = {}) {
+  let html = `<h3>${rubrik}</h3>` +
+    `<div class="hs-sortinfo">${o.perNamn ? SPRAK.t('En rad per namn. Bäst poäng vinner, vid lika poäng snabbast tid')
+      : SPRAK.t('Bäst poäng vinner, vid lika poäng snabbast tid')}</div>` +
     `<table class="hs-table"><thead><tr><th>#</th><th>${SPRAK.t('Namn')}</th><th>${SPRAK.t('Poäng')}</th>` +
-    `<th>${SPRAK.t('Tid')}</th></tr></thead><tbody>`;
+    `<th>${SPRAK.t('Tid')}</th>${o.bort ? '<th></th>' : ''}</tr></thead><tbody>`;
   list.forEach((e, i) => {
     const isCurrent = highlightEntry && e.date === highlightEntry.date && e.name === highlightEntry.name;
-    html += `<tr class="${isCurrent ? 'hs-current' : ''}"><td>${i + 1}</td><td>${escHtml(visningsNamn(e.name))}</td><td>${e.score}%</td><td>${fmtTid(e.time)}</td></tr>`;
+    html += `<tr class="${isCurrent ? 'hs-current' : ''}"><td>${i + 1}</td><td>${escHtml(visningsNamn(e.name))}</td><td>${e.score}%</td><td>${fmtTid(e.time)}</td>`
+      + (o.bort ? `<td><button type="button" class="hs-bort" data-rad="${i}" title="${SPRAK.t('Ta bort raden')}" aria-label="${SPRAK.t('Ta bort raden')}">✕</button></td>` : '')
+      + '</tr>';
   });
   return html + '</tbody></table>';
 }
 
+// Slutsidans lista. Är man med på en egen topplista (klassen, familjen …)
+// finns en flik per lista, och den man såg senast visas först.
+let hsNr = 0;            // en långsam hämtning får inte skriva över en nyare vy
+let hsMarkering;         // rundan som ska lysa när man byter flik
 async function renderHighscores(highlightEntry) {
+  hsMarkering = highlightEntry;
+  // en sparad runda ska ut på ALLA listor man är med på, inte bara den som visas
+  const visad = visadLista();
+  if (highlightEntry) for (const l of [null, ...egnaListor()]) {
+    if ((l && l.kod) !== (visad && visad.kod)) getHighscores(l, highlightEntry);
+  }
+  await ritaHighscores();
+}
+async function ritaHighscores() {
+  const nr = ++hsNr;
+  const highlightEntry = hsMarkering;
   const container = document.getElementById('highscore-list');
-  container.innerHTML = `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
-  const list = await getHighscores();
-  // gick rundan sämre än ens eget rekord står den inte på delade listan —
-  // markera raden som ÄR en själv i stället för ingen alls
+  const lista = visadLista();
+  const flikar = listFlikarHtml(lista);
+  container.innerHTML = flikar + `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
+  const hela = await getHighscores(lista, highlightEntry);
+  if (nr !== hsNr) return;
+  const list = hela.slice(0, TOPP_ANTAL);
+  // står rundan inte på listan har namnet redan en bättre: markera den raden
   let markera = highlightEntry;
   let notis = '';
-  if (highlightEntry && !list.some(e => e.date === highlightEntry.date)) {
-    const mina = new Set(getLocalHighscores().map(e => e.date));
-    markera = list.find(e => mina.has(e.date)
-      && namnNyckel(e) === namnNyckel(highlightEntry)) || null;
-    // rundan sparades men ryms inte bland topp 30 — säg VAR den hamnade i
-    // stället för att låta den försvinna spårlöst (vanlig fråga från
-    // rekordjagande spelare: "min tid kommer inte upp på leaderboarden")
-    const plats = senasteHelaListan.findIndex(e => e.date === highlightEntry.date);
-    if (plats >= 30) {
-      notis = '<div class="hs-plats">' +
-        SPRAK.t('Din runda: {p} % på {tid} — plats {n} av {total}. Här visas topp 30.', {
-          p: highlightEntry.score, tid: fmtTid(highlightEntry.time),
-          n: plats + 1, total: senasteHelaListan.length }) + '</div>';
+  if (highlightEntry) {
+    let plats = hela.findIndex(e => e.date === highlightEntry.date);
+    const egenRunda = plats >= 0;
+    if (!egenRunda) {
+      plats = hela.findIndex(e => namnNyckel(e) === namnNyckel(highlightEntry));
+      markera = hela[plats] || null;
+    }
+    if (markera && !egenRunda && !getLocalHighscores().some(e => e.date === markera.date)) {
+      // rekordet är satt på en annan enhet, kanske av någon annan: säg det i
+      // stället för att låta rundan försvinna spårlöst
+      notis = SPRAK.t('Din runda: {p} % på {tid}. {namn} har redan {bp} % på {btid}. ' +
+        'Är det någon annan? Lägg till något i namnet nästa gång, så får du en egen rad!', {
+        p: highlightEntry.score, tid: fmtTid(highlightEntry.time), namn: escHtml(visningsNamn(markera.name)),
+        bp: markera.score, btid: fmtTid(markera.time) });
+    } else if (markera && plats >= TOPP_ANTAL) {
+      // rundan ryms inte bland dem som visas — säg VAR den hamnade (vanlig
+      // fråga från rekordjagande spelare: "min tid kommer inte upp på
+      // leaderboarden")
+      const v = { p: markera.score, tid: fmtTid(markera.time), n: plats + 1, total: hela.length, antal: TOPP_ANTAL };
+      notis = egenRunda
+        ? SPRAK.t('Din runda: {p} % på {tid}, plats {n} av {total}. Här visas topp {antal}.', v)
+        : SPRAK.t('Ditt bästa: {p} % på {tid}, plats {n} av {total}. Här visas topp {antal}.', v);
     }
   } else if (highlightEntry === null && seterraTotal && seterraTidExakt
              && seterraTidExakt < rimligMinTid()) {
     // saveHighscore avvisade rundan (under fuskgolvet) — förklara hellre
     // än att svälja den tyst
-    notis = '<div class="hs-plats">⚡ ' + SPRAK.t('Blixtsnabbt! Tider under {tid} ' +
+    notis = '⚡ ' + SPRAK.t('Blixtsnabbt! Tider under {tid} ' +
       'kan topplistan tyvärr inte skilja från fusk, så rundan räknas inte här.',
-      { tid: fmtTid(rimligMinTid()) }) + '</div>';
+      { tid: fmtTid(rimligMinTid()) });
   }
-  container.innerHTML = (list.length === 0
-    ? `<div class="hs-empty">${SPRAK.t('Inga sparade resultat ännu.')}</div>`
-    : hsTabellHtml(list, markera, huvudstadslage ? 'Topp 30 — huvudstäder' : flagglage ? 'Topp 30 — flaggor' : undefined)) + notis;
+  const rubrik = lista ? SPRAK.t('Topp {n}: {lista}', { n: TOPP_ANTAL, lista: escHtml(lista.namn) })
+    : huvudstadslage ? `Topp ${TOPP_ANTAL}: huvudstäder` : flagglage ? `Topp ${TOPP_ANTAL}: flaggor`
+    : SPRAK.t('Topp {n}', { n: TOPP_ANTAL });
+  // beskedet står överst: under femtio rader hittade ingen det
+  container.innerHTML = flikar + (notis ? `<div class="hs-plats">${notis}</div>` : '') + (list.length === 0
+    ? `<div class="hs-empty">${lista ? SPRAK.t('Ingen har sparat en runda här ännu. Bli först!')
+        : SPRAK.t('Inga sparade resultat ännu.')}</div>`
+    : hsTabellHtml(list, markera, rubrik, { perNamn: true }));
+  // annars rullas listan (inte panelen) så att den egna raden står mitt i den
+  // del av listan som syns: på datorn går listan ofta nedanför panelens kant
+  const rad = !notis && container.querySelector('.hs-current');
+  if (!rad) { container.scrollTop = 0; return; }
+  const ruta = container.getBoundingClientRect();
+  const syns = Math.min(ruta.bottom, container.closest('.info-panel-content').getBoundingClientRect().bottom) - ruta.top;
+  const hojd = syns > 120 ? syns : container.clientHeight;
+  container.scrollTop += rad.getBoundingClientRect().top - ruta.top - (hojd - rad.offsetHeight) / 2;
 }
+document.getElementById('highscore-list').addEventListener('click', e => {
+  const flik = e.target.closest('[data-lista]');
+  if (!flik) return;
+  valjLista(flik.dataset.lista);
+  ritaHighscores();
+});
 
-// ── Topplistemodalen: global och personlig lista, nåbar när som helst ──
+// ── Topplistemodalen: alla, den egna listan och de egna rundorna ──
 const topplistaModal = document.getElementById('topplista-modal');
+let modalNr = 0;         // som hsNr, för modalen
+let modalRader = [];     // raderna som visas, för skaparens kryss
 async function visaTopplista(flik) {
-  document.getElementById('hs-flik-alla').classList.toggle('aktiv', flik === 'alla');
-  document.getElementById('hs-flik-mina').classList.toggle('aktiv', flik === 'mina');
+  const nr = ++modalNr;
+  for (const f of ['alla', 'egen', 'mina']) {
+    document.getElementById('hs-flik-' + f).classList.toggle('aktiv', flik === f);
+  }
   document.getElementById('topplista-region').textContent = huvudstadslage || flagglage
     ? `${aktivRegionNamn} — ${flagglage ? 'Flaggor' : 'Huvudstäder'} · ${bildlage ? 'Bildquiz' : 'Klassiskt Quiz'}`
     : bildlage ? SPRAK.t('{region} — Bildquiz', { region: aktivRegionNamn })
              : SPRAK.t('{region} — Klassiskt Quiz', { region: aktivRegionNamn });
+  uppdateraListKnappar();
   const inneh = document.getElementById('topplista-innehall');
   topplistaModal.style.display = 'flex';
-  inneh.innerHTML = `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
-  const list = flik === 'alla' ? await getHighscores() : getLocalHighscores();
-  let html = list.length === 0
-    ? `<div class="hs-empty">${flik === 'alla' ? SPRAK.t('Inga sparade resultat ännu.')
-        : SPRAK.t('Inga resultat på den här enheten ännu — kör ett quiz!')}</div>`
-    : hsTabellHtml(list, null, flik === 'alla' ? SPRAK.t('Topp 30 — alla spelare')
-        : SPRAK.t('Dina resultat på den här enheten'));
+  const listor = egnaListor();
+  if (flik === 'egen' && !listor.length) {
+    inneh.innerHTML = `<div class="lista-ruta"><p>${LISTA_INTRO()}</p>
+      <button type="button" class="lista-gul" data-oppna-listor>${SPRAK.t('Skapa eller gå med i en lista')}</button></div>`;
+    return;
+  }
+  // flera listor: en rad knappar att välja bland
+  const lista = flik === 'egen' ? visadLista() || listor[0] : null;
+  if (lista) valjLista(lista.kod);
+  const flikar = listor.length > 1 && lista ? listFlikarHtml(lista, true) : '';
+  inneh.innerHTML = flikar + `<div class="hs-empty">${SPRAK.t('Laddar topplista...')}</div>`;
+  const list = flik === 'mina' ? getLocalHighscores() : (await getHighscores(lista)).slice(0, TOPP_ANTAL);
+  if (nr !== modalNr) return;
+  modalRader = list;
+  let html = flikar + (list.length === 0
+    ? `<div class="hs-empty">${flik === 'mina' ? SPRAK.t('Inga resultat på den här enheten ännu — kör ett quiz!')
+        : lista ? SPRAK.t('Ingen har sparat en runda här ännu. Bli först!') : SPRAK.t('Inga sparade resultat ännu.')}</div>`
+    : flik === 'mina' ? hsTabellHtml(list, null, SPRAK.t('Dina resultat på den här enheten'))
+    : hsTabellHtml(list, null, lista ? SPRAK.t('Topp {n}: {lista}', { n: TOPP_ANTAL, lista: escHtml(lista.namn) })
+        : SPRAK.t('Topp {n}: alla spelare', { n: TOPP_ANTAL }), { perNamn: true, bort: !!lista && lista.agare }));
+  // den egna listans fot: koden att dela, och vägen till alla ens listor
+  if (lista) html += `
+    <div class="lista-ruta ph-no-capture">
+      <p>${SPRAK.t('Listans kod: <b>{kod}</b>', { kod: lista.kod })}</p>
+      <div class="flytt-knappar">
+        <button type="button" data-bjud-in="${lista.kod}">&#128232; ${SPRAK.t('Bjud in fler')}</button>
+        <button type="button" data-oppna-listor>&#128101; ${SPRAK.t('Mina egna topplistor')}</button>
+      </div>
+    </div>`;
   // flyttkoden bor under egna resultaten — det är därifrån man vill ta med
   // sig dem, och dit man vill läsa in dem på nya stället
   if (flik === 'mina') html += `
@@ -4077,7 +4144,8 @@ function skapaFlyttkod() {
       if (Array.isArray(v) && v.length) listor[k] = v;
     } catch { }
   }
-  const paket = { v: 1, namn: localStorage.getItem(UTM_NAMN_KEY) || null, listor };
+  // egna: de egna topplistorna man är med på (listor är rundorna)
+  const paket = { v: 1, namn: localStorage.getItem(UTM_NAMN_KEY) || null, listor, egna: sparadeListor() };
   return 'JG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(paket))));
 }
 function lasInFlyttkod(kod) {
@@ -4104,19 +4172,27 @@ function lasInFlyttkod(kod) {
                   wrong: e.wrong, date: e.date, ...(e.odelad ? { odelad: true } : {}) });
       finns.add(e.date); nya++;
     }
-    mina.sort((a, b) => b.score - a.score || a.time - b.time);
-    if (mina.length > 30) mina.length = 30;
-    localStorage.setItem(k, JSON.stringify(mina));
+    localStorage.setItem(k, JSON.stringify(kapaMina(mina)));
   }
   if (paket.namn && typeof paket.namn === 'string' && !localStorage.getItem(UTM_NAMN_KEY)) {
     localStorage.setItem(UTM_NAMN_KEY, paket.namn.slice(0, 30));
   }
-  return { nya };
+  const fore = sparadeListor();
+  const nyaListor = (Array.isArray(paket.egna) ? paket.egna : []).filter(l => l && LISTA_KOD_RX.test(l.kod)
+    && typeof l.namn === 'string' && typeof l.sedan === 'number' && !fore.some(f => f.kod === l.kod))
+    .map(l => ({ kod: l.kod, namn: l.namn.slice(0, 30), sedan: l.sedan, agare: !!l.agare, lamnad: !!l.lamnad }));
+  if (nyaListor.length) sparaListor([...fore, ...nyaListor]);
+  return { nya, listor: nyaListor.length };
 }
 // knapparna byggs om med innehållet vid varje visning — därför delegering
 document.getElementById('topplista-innehall').addEventListener('click', async e => {
   const id = e.target.id;
-  if (id === 'flytt-export') {
+  const knapp = e.target.closest('button');
+  if (knapp?.dataset.lista !== undefined) { valjLista(knapp.dataset.lista); visaTopplista('egen'); }
+  else if (knapp?.dataset.bjudIn) visaListKort(knapp.dataset.bjudIn);
+  else if (knapp?.dataset.oppnaListor !== undefined) visaListStart();
+  else if (knapp?.classList.contains('hs-bort')) tryckBort(knapp);
+  else if (id === 'flytt-export') {
     const kod = skapaFlyttkod();
     const status = document.getElementById('flytt-status');
     try {
@@ -4142,12 +4218,14 @@ document.getElementById('topplista-innehall').addEventListener('click', async e 
     await visaTopplista('mina');
     document.getElementById('flytt-status').textContent =
       svar.nya ? SPRAK.t('{n} resultat inlästa! 🎉', { n: svar.nya })
+        : svar.listor ? SPRAK.t('Dina egna topplistor är inlästa! 🎉')
         : SPRAK.t('Inget nytt att läsa in — allt fanns redan här.');
   }
 });
-document.getElementById('topplista-knapp').addEventListener('click', () => visaTopplista('alla'));
+document.getElementById('topplista-knapp').addEventListener('click', () => visaTopplista(visadLista() ? 'egen' : 'alla'));
 document.getElementById('topplista-knapp-klar').addEventListener('click', () => visaTopplista('mina'));
-document.getElementById('hs-flik-alla').addEventListener('click', () => visaTopplista('alla'));
+document.getElementById('hs-flik-alla').addEventListener('click', () => { valjLista(''); visaTopplista('alla'); });
+document.getElementById('hs-flik-egen').addEventListener('click', () => visaTopplista('egen'));
 document.getElementById('hs-flik-mina').addEventListener('click', () => visaTopplista('mina'));
 document.getElementById('topplista-stang').addEventListener('click', () => {
   topplistaModal.style.display = 'none';
@@ -4169,6 +4247,9 @@ function showNameModal(score, m, s) {
       t: seterraTotal, lander: ordFragor(), w: seterraWrong, tid: fmtTid(seterraTidExakt) });
   // namnet man sparat med förut fylls i — att trycka Spara ska räcka
   modalNameInput.value = localStorage.getItem(UTM_NAMN_KEY) || '';
+  const listor = egnaListor().map(l => l.namn).join(', ');
+  document.getElementById('modal-lista').textContent =
+    listor ? '👥 ' + SPRAK.t('Rundan hamnar också på {listor}', { listor }) : '';
   nameModalOverlay.classList.add('active');
   setTimeout(() => modalNameInput.focus(), 100);
 }
@@ -4199,18 +4280,13 @@ async function sparaMedNamn(name) {
       auto.name = name;
     }
     if (auto.odelad) {
-      // godkänd för delning: flaggan bort ur egna listan FÖRE uppladdningen
-      // — misslyckas nätet tar synken den nästa gång listan öppnas
+      // godkänd för delning: flaggan bort, så lägger renderHighscores (direkt
+      // efter) ut rundan på listorna — misslyckas nätet tar synken den nästa
+      // gång listan öppnas
       const local = getLocalHighscores();
       const e = local.find(x => x.date === auto.date);
       if (e) { delete e.odelad; localStorage.setItem('mina-' + HS_KEY, JSON.stringify(local)); }
       delete auto.odelad;
-      if (firebaseDB) {
-        try {
-          const { odelad, ...ren } = auto;
-          await firebaseDB.ref('highscores/' + HS_KEY).push(ren);
-        } catch (e) { console.warn('Firebase write failed:', e); }
-      }
     }
     return auto;
   }
@@ -4697,8 +4773,9 @@ function startLage(flyg) {
       window.kakSpara?.('karta_laddad', { ms: Math.round(performance.now()) });
       gomStartSkal();
       if (document.body.classList.contains('startlage')) startaSnurr();
-      if (!localStorage.getItem('rundtur-klar')) setTimeout(startaIntro, 800);
-      else setTimeout(startaStartNotiser, 1500);   // återvändare: korta notiser
+      // (en inbjudan till en egen topplista, ?lista=, besvaras först)
+      if (!localStorage.getItem('rundtur-klar')) setTimeout(() => listaInbjudan.then(startaIntro), 800);
+      else setTimeout(() => listaInbjudan.then(startaStartNotiser), 1500);   // återvändare: korta notiser
     };
     map.once('idle', klar);
     setTimeout(klar, 12000);   // säkerhetsnät om rutorna strular
@@ -5714,6 +5791,8 @@ document.addEventListener('keydown', e => {
   if (rm && rm.style.display !== 'none') rm.style.display = 'none';
   const fm = document.getElementById('feedback-modal');
   if (fm && fm.style.display !== 'none') fm.style.display = 'none';
+  // den egna listans ruta ligger ovanpå topplistan: en i taget
+  if (listaModal.style.display !== 'none') { stangListModal(); return; }
   const tm = document.getElementById('topplista-modal');
   if (tm && tm.style.display !== 'none') tm.style.display = 'none';
 });
@@ -5903,15 +5982,16 @@ document.getElementById('utm-skapa-btn').addEventListener('click', async () => {
     status.textContent = SPRAK.t('Kunde inte skapa länken — kolla nätet och prova igen.');
   }
 });
-function kopieraUtmLank() {
-  const inp = document.getElementById('utm-lank');
+function kopieraLank(faltId, knappId) {
+  const inp = document.getElementById(faltId);
   inp.select(); inp.setSelectionRange(0, 300);
   (navigator.clipboard ? navigator.clipboard.writeText(inp.value)
                        : Promise.reject()).catch(() => document.execCommand('copy'));
-  const k = document.getElementById('utm-kopiera');
+  const k = document.getElementById(knappId);
   k.textContent = SPRAK.t('Kopierad!');
   setTimeout(() => { k.textContent = SPRAK.t('Kopiera länken'); }, 1600);
 }
+const kopieraUtmLank = () => kopieraLank('utm-lank', 'utm-kopiera');
 document.getElementById('utm-kopiera').addEventListener('click', kopieraUtmLank);
 
 // mottagarsidan: ?utmaning=<id> — spelplanen görs i ordning bakom
@@ -6023,6 +6103,281 @@ document.getElementById('utm-vidare-btn').addEventListener('click', async () => 
 });
 
 // ══════════════════════
+// Egna topplistor: klassen, skolan, familjen eller kompisgänget gör en egen
+// lista och delar koden eller länken (?lista=KOD). Den som gått med får sina
+// sparade rundor där också, i alla världsdelar och lägen, utöver den öppna
+// listan. Ingen inloggning, bara ett spelarnamn som i topplistorna.
+//
+// Allt ligger under highscores/ i databasen och följer samma regler som den
+// öppna listan (namnspärr, fuskgolv per lista, bara nya rader):
+//   highscores/lista-KOD/namn          listans kort: name = vad listan heter
+//   highscores/lista-KOD-<HS_KEY>/…    rundorna, som i den öppna listan
+//   highscores/lista-KOD-<HS_KEY>/bort-<rundans date>-<när>
+//                                      en runda som listans skapare tagit bort
+// Koden är nyckeln: highscores går inte att bläddra i, så bara den som har
+// koden hittar listan. Reglerna vet inte vem som skapat den, så krysset för
+// att ta bort rader finns bara i gränssnittet på skaparens enhet (agare).
+// ══════════════════════
+// inga vokaler (koden blir aldrig ett ord) och inget som ser likadant ut (0/O, 1/I/L)
+const LISTA_TECKEN = 'BCDFGHJKMNPQRSTVWXZ23456789';
+const LISTA_KOD_RX = new RegExp('^[' + LISTA_TECKEN + ']{6}$');
+const LISTA_BORT_RX = /^bort-(\d+)-/;
+const LISTA_INTRO = () => SPRAK.t('Gör en egen topplista för klassen, skolan, familjen eller kompisgänget! ' +
+  'Den syns bara för den som har koden. Alla som går med får sina sparade rundor där också, utöver den öppna topplistan.');
+// det man skrivit eller klistrat in: en kod i valfri form, eller hela länken
+const rensaKod = s => ((/[?&]lista=([^&#]+)/.exec(s) || [, s])[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const listNyckel = lista => (lista ? 'lista-' + lista.kod + '-' : '') + HS_KEY;
+const listUrl = kod => location.origin + location.pathname + '?lista=' + kod;
+// en rad som inte är en runda (listans kort, en borttagning) i den form
+// reglerna kräver; tiden är reglernas tak och går därför under alla golv
+const listRad = (name, date) => ({ name, score: 0, time: 360000, wrong: 0, date });
+// skolnät kan stoppa databasen helt, och då svarar den aldrig
+const medGrans = lofte => Promise.race([lofte,
+  new Promise((_, nej) => setTimeout(() => nej(new Error('ingen kontakt med databasen')), 12000))]);
+
+// { kod, namn, sedan: när man gick med, agare: skapad här, lamnad }
+function sparadeListor() {
+  try {
+    const l = JSON.parse(localStorage.getItem('egna-listor'));
+    return Array.isArray(l) ? l.filter(x => x && LISTA_KOD_RX.test(x.kod)) : [];
+  } catch { return []; }
+}
+function sparaListor(listor) { localStorage.setItem('egna-listor', JSON.stringify(listor)); }
+const egnaListor = () => sparadeListor().filter(l => !l.lamnad);
+// listan man såg senast ('' = den öppna) visas först på slutsidan och i modalen
+const visadLista = () => egnaListor().find(l => l.kod === localStorage.getItem('visad-lista')) || null;
+function valjLista(kod) { localStorage.setItem('visad-lista', kod || ''); }
+function gaMedILista(kod, namn, agare) {
+  const forr = sparadeListor().find(l => l.kod === kod);
+  const med = forr && !forr.lamnad;
+  sparaListor([...sparadeListor().filter(l => l.kod !== kod),
+    { kod, namn, sedan: med ? forr.sedan : Date.now(), agare: !!(agare || forr?.agare) }]);
+  valjLista(kod);
+  uppdateraListKnappar();
+}
+function lamnaLista(kod) {
+  // skaparen är kvar som skapare om hen går med igen med koden
+  sparaListor(sparadeListor().filter(l => l.kod !== kod || l.agare)
+    .map(l => (l.kod === kod ? { ...l, lamnad: true } : l)));
+  if (localStorage.getItem('visad-lista') === kod) valjLista('');
+  uppdateraListKnappar();
+}
+// fliken i modalen och länken på startsidan heter som listan när man har en
+function uppdateraListKnappar() {
+  const l = egnaListor();
+  const text = (ingen, flera) => '👥 ' + (l.length === 1 ? l[0].namn : l.length ? flera : ingen);
+  document.getElementById('hs-flik-egen').textContent = text(SPRAK.t('Egen lista'), SPRAK.t('Egna listor'));
+  document.getElementById('start-lista').textContent = text(SPRAK.t('Egen topplista'), SPRAK.t('Egna topplistor'));
+}
+// en knapp per lista; den öppna först utom i modalen (där har den en egen flik)
+function listFlikarHtml(vald, utanAlla) {
+  const listor = egnaListor();
+  if (!listor.length) return '';
+  const flik = (kod, text) => {
+    const aktiv = (vald ? vald.kod : '') === kod;
+    return `<button type="button" data-lista="${kod}" class="${aktiv ? 'aktiv' : ''}" aria-pressed="${aktiv}">${text}</button>`;
+  };
+  return '<div class="lista-flikar ph-no-capture">' + (utanAlla ? '' : flik('', SPRAK.t('🌍 Alla')))
+    + listor.map(l => flik(l.kod, '👥 ' + escHtml(l.namn))).join('') + '</div>';
+}
+
+// ── databasen ──
+// null = ingen lista med den koden; nätfel kastas
+async function hamtaListnamn(kod) {
+  if (!LISTA_KOD_RX.test(kod)) return null;
+  if (!firebaseDB) throw new Error('ingen databas');
+  const kort = (await medGrans(firebaseDB.ref('highscores/lista-' + kod + '/namn').once('value'))).val();
+  return kort && typeof kort.name === 'string' && !olampligtNamn(kort.name) ? kort.name : null;
+}
+async function skapaLista(namn) {
+  if (!firebaseDB) throw new Error('ingen databas');
+  for (;;) {
+    const kod = [...crypto.getRandomValues(new Uint32Array(6))].map(x => LISTA_TECKEN[x % LISTA_TECKEN.length]).join('');
+    const ref = firebaseDB.ref('highscores/lista-' + kod + '/namn');
+    if ((await medGrans(ref.once('value'))).exists()) continue;   // upptagen kod: dra en ny
+    await medGrans(ref.set(listRad(namn, Date.now())));
+    return kod;
+  }
+}
+// Listans skapare tar bort en rad: namnets rundor i just den här listan
+// (världsdel och läge). Borttagningen sparas, annars hade spelarens enhet
+// lagt upp rundan igen nästa gång den öppnade listan. Nya rundor räknas.
+async function taBortRad(lista, rad) {
+  const ref = firebaseDB.ref('highscores/' + listNyckel(lista));
+  const nu = Date.now(), andringar = {};
+  (await medGrans(ref.once('value'))).forEach(barn => {
+    const e = barn.val();
+    if (LISTA_BORT_RX.test(barn.key) || namnNyckel(e) !== namnNyckel(rad)) return;
+    andringar[barn.key] = null;
+    andringar['bort-' + e.date + '-' + nu] = listRad('borttagen', nu);
+  });
+  await medGrans(ref.update(andringar));
+}
+// krysset frågar en gång till i samma knapp innan något händer
+async function tryckBort(knapp) {
+  const lista = visadLista(), rad = modalRader[+knapp.dataset.rad];
+  if (!lista || !rad) return;
+  if (!knapp.classList.contains('saker')) {
+    knapp.classList.add('saker');
+    knapp.textContent = SPRAK.t('Ta bort?');
+    setTimeout(() => { knapp.classList.remove('saker'); knapp.textContent = '✕'; }, 4000);
+    return;
+  }
+  knapp.disabled = true;
+  try { await taBortRad(lista, rad); } catch (e) {
+    console.warn('Firebase write failed:', e);
+    const fel = document.createElement('div');
+    fel.className = 'hs-plats';
+    fel.textContent = LISTA_NATFEL();
+    knapp.closest('table').before(fel);
+    knapp.disabled = false;
+    return;
+  }
+  visaTopplista('egen');
+}
+
+// ── rutan: start (mina listor, kod, skapa), fråga (en inbjudan) och kort (koden att dela) ──
+const listaModal = document.getElementById('lista-modal');
+const listEl = id => document.getElementById('lista-' + id);
+// Rundturen, notiserna och spelgenomgången väntar på listaInbjudan: den som
+// kommer via en länk (?lista=) svarar på den först. Löst när rutan stängs.
+let listaInbjudan = Promise.resolve();
+let inbjudanKlar = null;
+let listorFore = '';     // de egna listorna när rutan öppnades
+function visaListVy(vy) {
+  if (listaModal.style.display === 'none') listorFore = localStorage.getItem('egna-listor') || '';
+  for (const v of ['start', 'fraga', 'kort']) listEl(v).style.display = v === vy ? '' : 'none';
+  listaModal.style.display = 'flex';
+}
+function stangListModal() {
+  listaModal.style.display = 'none';
+  inbjudanKlar?.();
+  inbjudanKlar = null;
+  // ändrades något medan rutan var öppen ritas det som ligger under om
+  if (listorFore === (localStorage.getItem('egna-listor') || '')) return;
+  if (topplistaModal.style.display !== 'none') visaTopplista(egnaListor().length ? 'egen' : 'alla');
+  if (seterraDone.classList.contains('active') && !aktivUtmaning) ritaHighscores();
+}
+const LISTA_NATFEL = () => SPRAK.t('Topplistorna går inte att nå just nu. Kolla nätet och prova igen.');
+const LISTA_SAKNAS = () => SPRAK.t('Hittar ingen lista med den koden. Kolla att alla tecken stämmer.');
+function visaListStart(status = '', kod = '') {
+  listEl('intro').textContent = LISTA_INTRO();
+  listEl('kod').value = kod;
+  listEl('namn').value = '';
+  listEl('status').textContent = status;
+  const mina = listEl('mina');
+  mina.replaceChildren(...egnaListor().map(l => {
+    const rad = document.createElement('div');
+    rad.className = 'lista-minrad';
+    rad.innerHTML = `<b>👥 ${escHtml(l.namn)}</b><span>${l.kod}</span>
+      <button type="button" class="lista-bla" data-bjud-in>${SPRAK.t('Bjud in')}</button>
+      <button type="button" class="lista-bla" data-lamna>${SPRAK.t('Lämna')}</button>`;
+    rad.querySelector('[data-bjud-in]').addEventListener('click', () => visaListKort(l.kod));
+    const lamna = rad.querySelector('[data-lamna]');
+    lamna.addEventListener('click', () => {
+      if (lamna.classList.contains('saker')) { lamnaLista(l.kod); visaListStart(); return; }
+      lamna.classList.add('saker');
+      lamna.textContent = SPRAK.t('Säkert?');
+      setTimeout(() => { lamna.classList.remove('saker'); lamna.textContent = SPRAK.t('Lämna'); }, 4000);
+    });
+    return rad;
+  }));
+  visaListVy('start');
+}
+function visaListKort(kod, nyss) {
+  const l = egnaListor().find(x => x.kod === kod);
+  if (!l) return;
+  listEl('kort-rubrik').textContent = '👥 ' + l.namn;
+  listEl('kort-text').textContent = nyss ? SPRAK.t('Listan är klar, och du är redan med! Bjud in de andra med koden eller länken.')
+    : SPRAK.t('Bjud in fler med koden eller länken.');
+  listEl('kort-kod').textContent = kod;
+  listEl('kort-skapare').style.display = l.agare ? '' : 'none';
+  listEl('lank').value = listUrl(kod);
+  visaListVy('kort');
+}
+// en inbjudan: frågan först, och efter ja en rad om hur man hamnar på listan
+function visaListFraga(namn, text, med) {
+  listEl('fraga-rubrik').textContent = '👥 ' + (namn || SPRAK.t('Egen topplista'));
+  listEl('fraga-text').textContent = text;
+  listEl('ja').style.display = listEl('nej').style.display = namn && !med ? '' : 'none';
+  listEl('kor').style.display = med ? '' : 'none';
+  visaListVy('fraga');
+}
+function valkommenTillLista(kod, namn, via) {
+  gaMedILista(kod, namn);
+  window.kakSpara?.('lista_gick_med', { via });
+  visaListFraga(namn, SPRAK.t('Nu är du med! 🎉 Spela en runda och spara den med ditt namn, så syns du på listan.'), true);
+}
+async function visaInbjudan(kod) {
+  visaListFraga(null, SPRAK.t('Hämtar listan …'));
+  let namn = null, fel = LISTA_SAKNAS();
+  try { namn = await hamtaListnamn(kod); } catch (e) { fel = LISTA_NATFEL(); }
+  if (listaModal.style.display === 'none') return;   // stängd under tiden
+  if (!namn) { visaListStart(fel, kod); return; }
+  visaListFraga(namn, SPRAK.t('Vill du vara med på den här topplistan? Rundor du sparar från och med nu hamnar både här och på den öppna topplistan.'));
+  listEl('ja').onclick = () => valkommenTillLista(kod, namn, 'lank');
+}
+// ?lista=KOD är en inbjudan och ?lista=ny (lärarsidan) öppnar "skapa".
+// Adressen städas, så att en omladdning inte frågar igen.
+function oppnaListLank(varde) {
+  if (varde === null) return;
+  const u = new URL(location.href);
+  u.searchParams.delete('lista');
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  const kod = rensaKod(varde);
+  if (egnaListor().some(l => l.kod === kod)) { valjLista(kod); return; }   // redan med
+  listaInbjudan = new Promise(res => { inbjudanKlar = res; });
+  if (kod && kod !== 'NY') { visaInbjudan(kod); return; }
+  visaListStart();
+  if (kod) listEl('namn').focus();
+}
+listEl('kod-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const knapp = e.submitter || listEl('kod-form').querySelector('button');
+  const kod = rensaKod(listEl('kod').value);
+  if (!kod || knapp.disabled) { listEl('kod').focus(); return; }
+  knapp.disabled = true;
+  listEl('status').textContent = SPRAK.t('Hämtar listan …');
+  try {
+    const namn = await hamtaListnamn(kod);
+    if (namn) valkommenTillLista(kod, namn, 'kod');
+    else listEl('status').textContent = LISTA_SAKNAS();
+  } catch (fel) { listEl('status').textContent = LISTA_NATFEL(); }
+  knapp.disabled = false;
+});
+listEl('namn-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const knapp = e.submitter || listEl('namn-form').querySelector('button');
+  const namn = listEl('namn').value.replace(/\s+/g, ' ').trim();
+  if (!namn || knapp.disabled) { listEl('namn').focus(); return; }
+  if (olampligtNamn(namn)) { namnNekad(listEl('namn')); return; }
+  knapp.disabled = true;
+  listEl('status').textContent = SPRAK.t('Skapar listan …');
+  try {
+    const kod = await skapaLista(namn);
+    gaMedILista(kod, namn, true);
+    window.kakSpara?.('lista_skapad');
+    visaListKort(kod, true);
+  } catch (fel) {
+    console.warn('Firebase write failed:', fel);
+    listEl('status').textContent = LISTA_NATFEL();
+  }
+  knapp.disabled = false;
+});
+listEl('dela').addEventListener('click', async () => {
+  const kod = listEl('kort-kod').textContent;
+  const text = SPRAK.t('Var med på topplistan {namn} i {sajt}! {url}', {
+    namn: egnaListor().find(l => l.kod === kod)?.namn, sajt: SPRAK.varumarke, url: listUrl(kod) });
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) {} }
+  kopieraLank('lista-lank', 'lista-kopiera');
+});
+listEl('kopiera').addEventListener('click', () => kopieraLank('lista-lank', 'lista-kopiera'));
+for (const id of ['kryss', 'nej', 'kor', 'klar']) listEl(id).addEventListener('click', stangListModal);
+listaModal.addEventListener('click', e => { if (e.target === listaModal) stangListModal(); });
+document.getElementById('start-lista').addEventListener('click', () => visaListStart());
+uppdateraListKnappar();
+
+// ══════════════════════
 // "Installera appen": riktiga installationsdialogen där webbläsaren har en
 // (Chrome på Android/desktop), annars steg-för-steg-instruktioner. Knappen
 // syns bara när det finns något att göra — aldrig inne i den installerade
@@ -6095,6 +6450,7 @@ if ('serviceWorker' in navigator) {
   }
 
   if (region || utmaningId) showGame(); else visaStartSkal();
+  oppnaListLank(params.get('lista'));   // inbjudan till en egen topplista
   const loadTxt = document.getElementById('spel-load-txt');
   if (region || utmaningId) {
     document.getElementById('spel-load').style.display = '';   // dold i markupen numera
@@ -6159,6 +6515,7 @@ if ('serviceWorker' in navigator) {
     const del = params.get('del');
     await startRegion(region, false, del);
     const raw = await loadRegionConfig(region);
+    await listaInbjudan;   // inbjudan (?lista=) först, sedan delval, film och genomgång
     if (!del && delarFor(raw).length) visaDelVal(region, raw);
     else spelTourVidBehov();
   } else {
