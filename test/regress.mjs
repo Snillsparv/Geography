@@ -4,6 +4,7 @@
 import { chromium } from 'playwright-core';
 import { utanFirebase } from './lat-databas.mjs';
 import { testaTopplistor } from './topplistor.mjs';
+import { testaKungar } from './kungar.mjs';
 const BASE = process.env.TESTBASE || 'http://127.0.0.1:8099';
 const V = process.env.TESTV || '19';
 const results = [];
@@ -5466,6 +5467,9 @@ try {
 
 // ── v127: en rad per namn, topp 50 och de egna topplistorna (test/topplistor.mjs) ──
 await testaTopplistor({ browser, BASE, ok });
+
+// ── v128: kungalängden (kungalangden.html, test/kungar.mjs) ──
+await testaKungar({ browser, BASE, ok });
 
 const fails = results.filter(r => !r.pass);
 console.log(`\n${results.length - fails.length}/${results.length} godkända`);

@@ -377,6 +377,36 @@ laddar). Sidan läser två filer:
 
 Sidan har egna `?v=` (datan och kakor.js) som bumpas med `V` i glob-spel.js.
 
+### Kungalängden (kungalangden.html)
+
+`kungalangden.html` är minnespromenaden från Jonas film "Lär dig HELA
+KUNGALÄNGDEN på 10 minuter!": fem rum, ett per århundrade, med en bild till
+var och en av de 23 regenterna, och lägena Utforska, Bildquiz och Rätt
+ordning. Bara svenska sajten (målet `en` i firebase.json laddar inte upp
+filerna). Startsidans knapp är `#kung-knapp` i glob.html, och kortadressen
+jonasgeografi.se/kungar ligger under `redirects` i firebase.json.
+
+- `kungar-data.js` har namnen, årtalen, minnesreglerna och platserna. Samma
+  texter står i en lista längst ner på sidan (för sökmotorer), så kör efter
+  en ändring:
+
+  ```bash
+  node tools/make-kungar.mjs --bara-listan
+  ```
+
+- Bilderna i `assets/kungar/` ritas av `node tools/make-kungar.mjs` ur
+  SVG:erna i `tools/kungar/`. Karl och katten Gustav är sajtens egna figurer.
+  Byt en bild mot en egen: lägg en webp med samma namn och samma proportioner
+  i mappen, höj `BILD_V` i kungar-data.js och kör `--bara-listan`. Kör inte
+  hela verktyget sedan, det ritar över bilden.
+- `topplista.js` är spelets topplista utan Firebase-biblioteket (samma
+  databas, listor och regler). Ändras `getHighscores` i glob-spel.js ska det
+  ändras där också. Rundor från förhandsvisningar och lokala servrar hamnar på
+  egna listor (`test-`).
+
+Filerna har egna `?v=` som bumpas med `V` i glob-spel.js. `test/kungar.mjs`
+testar alltihop (ingår i `test/regress.mjs`, eller körs för sig).
+
 Debugging: `--window z:x0:y0[:x1:y1]` renders only that tile range
 (combine with `--save DIR` and inspect the webp files directly).
 

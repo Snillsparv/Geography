@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '127';
+const V = '128';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -4917,6 +4917,13 @@ else {
     fk.title = 'Bläddra bland alla världens flaggor med minnesbilder';
     fk.hidden = false;
   } else fk?.remove();
+  // Kungalängden likaså (kungalangden.html, v128)
+  const kk = document.getElementById('kung-knapp');
+  if (kk && SPRAK.lang === 'sv') {
+    kk.href = 'kungalangden.html';
+    kk.title = 'Lär dig alla Sveriges regenter från Gustav Vasa på en minnespromenad';
+    kk.hidden = false;
+  } else kk?.remove();
 }
 document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
   a.addEventListener('click', e => {
@@ -4964,8 +4971,12 @@ function visaMedaljInfo(span, slug, typ) {
   visaMedaljInfo._timer = setTimeout(() => ruta.classList.remove('synlig'), 2200);
 }
 function visaMedaljer() {
-  document.querySelectorAll('.start-knappar .knapp[href^="?region="]').forEach(a => {
-    const slug = new URL(a.href, location.href).searchParams.get('region');
+  const knappar = [...document.querySelectorAll('.start-knappar .knapp[href^="?region="]')]
+    .map(a => [a, new URL(a.href, location.href).searchParams.get('region')]);
+  // kungalängden har en egen sida men samma slags medalj (Rätt ordning i kungar.js)
+  const kung = document.getElementById('kung-knapp');
+  if (kung) knappar.push([kung, 'kungar']);
+  knappar.forEach(([a, slug]) => {
     const pct = +localStorage.getItem('medalj-' + slug) || 0;
     const m = medaljFor(pct);
     let span = a.querySelector('.medalj');
