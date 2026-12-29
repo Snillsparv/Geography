@@ -249,6 +249,22 @@ export async function testaKungar({ browser, BASE, ok }) {
       await stang(t);
     }
     ok('v128: kungalängden ryms på mobil, platta och dator, och namnskyltarna krockar inte', krock.length === 0, krock.join(' | ').slice(0, 500));
+    // panelen bredvid rummen: introt, startrutorna och alla namnen utan att rulla,
+    // också på skolans lilla bärbara dator (1366 × 768 med webbläsarens ramar)
+    const rullar = [];
+    const r = await enhet(null);
+    const lagen = { intro: '[data-lage=utforska]', bild: '[data-lage=bild]', ordning: '[data-lage=ordning]', namnen: '[data-gor=starta]' };
+    for (const [w, h] of [[1920, 950], [1536, 730], [1366, 625], [1280, 720], [1024, 704], [820, 1106], [768, 954]]) {
+      await r.setViewportSize({ width: w, height: h });
+      for (const [namn, knapp] of Object.entries(lagen)) {
+        await r.click(knapp);
+        const over = await r.evaluate(`(() => { const p = document.getElementById('panel');
+          return [p.scrollHeight - p.clientHeight, ...[...p.querySelectorAll('.namnen button')].map(b => Math.max(b.scrollHeight - b.clientHeight, b.scrollWidth - b.clientWidth) - 1)]; })()`);
+        if (Math.max(...over) > 0) rullar.push(`${w}x${h} ${namn} ${over[0]}`);
+      }
+    }
+    await stang(r);
+    ok('v128: introt, startrutorna och alla 23 namnen ryms i panelen utan att rulla, också på en liten bärbar dator', rullar.length === 0, rullar.join(' | '));
     ok('v128: Rätt ordning på telefonen: rummet och alla 23 namnen syns samtidigt', m.every(x => x[2] <= 0), JSON.stringify(m));
 
     // ── startsidan ──

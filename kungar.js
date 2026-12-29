@@ -138,7 +138,7 @@
     gomText(true);
     etiketter();
     panel.innerHTML = `<div class="prat"><img src="assets/jonas/hej.webp" alt="Jonas vinkar"><div class="prat-text">
-      <p class="bubbla">Häng med på en promenad genom mitt hus! Varje rum är ett århundrade, och på varje plats står en kung eller drottning. Gå samma väg i tankarna, så kan du snart alla ${ANTAL}!</p>
+      <p class="bubbla">Häng med på en promenad genom mitt hus! Varje rum är ett århundrade, och på varje plats står en kung eller drottning. <span class="mer">Gå samma väg i tankarna, så kan du snart alla ${ANTAL}!</span></p>
       <div class="prat-knappar"><button type="button" class="gul" data-gor="promenad">Börja promenaden</button>
       <button type="button" class="bla mobil" data-film="0">▶ Se filmen</button></div></div></div>`;
   }
@@ -194,7 +194,7 @@
     panel.innerHTML = `<div class="prat"><img src="assets/jonas/${lage === 'bild' ? 'kul' : 'stark'}.webp" alt="Jonas"><div class="prat-text">
       <p class="bubbla">${lage === 'bild'
         ? 'Du får ett namn i taget och ska klicka på rätt bild. Tänk på siffran: vilken Karl har ett lasso som ser ut som en nia?'
-        : 'Gå promenaden i huvudet! Nästa plats blinkar, och du klickar på den som står där. Alla ' + ANTAL + ' i rätt ordning, från Gustav Vasa till Carl XVI Gustaf.'}</p>
+        : 'Gå promenaden i huvudet! Nästa plats blinkar, och du klickar på den som står där. <span class="mer">Alla ' + ANTAL + ' i rätt ordning, från Gustav Vasa till Carl XVI Gustaf.</span>'}</p>
       <div class="prat-knappar"><button type="button" class="gul" data-gor="starta">Starta!</button>
       <button type="button" class="bla" data-gor="lista">🏆 Topplista</button></div></div></div>`;
   }
@@ -344,9 +344,9 @@
     const fler = [...missade].map(nr => REGENTER[nr - 1]).sort((a, b) => a.nr - b.nr);
     const medalj = p === 100 ? '🥇' : p >= 90 ? '🥈' : p >= 70 ? '🥉' : '';
     panel.className = 'panel';
-    panel.innerHTML = `<div class="resultat"><h2>${ovning ? 'Bra övat!' : p === 100 ? (lage === 'ordning' ? 'Du kan hela kungalängden!' : 'Du kan alla bilderna!') : 'Klart!'}</h2>
-      <div class="poang">${medalj} ${p} %</div>
-      <div class="detalj">${ratt} av ${antal} · ${fel} fel · ${fmtTid(tid)}</div>
+    const jubel = ovning ? 'Bra övat!' : p < 100 ? '' : lage === 'ordning' ? 'Du kan hela kungalängden!' : 'Du kan alla bilderna!';
+    panel.innerHTML = `<div class="resultat">${jubel ? `<h2>${jubel}</h2>` : ''}
+      <div class="utfall"><span class="poang">${medalj} ${p} %</span><span class="detalj">${ratt} av ${antal} · ${fel} fel<br>${fmtTid(tid)}</span></div>
       ${senast ? `<form id="spara"><label class="sr" for="namn">Ditt namn</label><input id="namn" maxlength="20" autocomplete="off" placeholder="Ditt namn" value="${esc(lista.namn())}"><button class="gul">Spara</button></form>` : ''}
       <div class="knappar">${lage === 'bild' && !ovning ? '<button type="button" class="gul" data-gor="ordning">Nu i rätt ordning! 👑</button>' : ''}
         <button type="button" class="${lage === 'bild' && !ovning ? 'bla' : 'gul'}" data-gor="starta">Spela igen</button>
