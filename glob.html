@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Jonas Geografi">
 <title data-t>Jonas geografi – jordglob</title>
   <!-- huvud:slut -->
-  <link rel="stylesheet" href="style.css?v=127">
+  <link rel="stylesheet" href="style.css?v=128">
   <!-- språk och webbplats (svenska / engelska allusstates) före allt annat -->
-  <script src="sprak.js?v=127"></script>
+  <script src="sprak.js?v=128"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <!-- rundturens hälsningspose laddas i förväg så att den visas direkt -->
   <link rel="preload" as="image" href="assets/jonas/hej.webp">
@@ -151,7 +151,7 @@
     }
     @media (max-width: 480px) { .start-lankar { bottom: 55px; } }
     .start-knappar { position: absolute; bottom: 6vh; left: 50%; transform: translateX(-50%);
-      width: min(900px, 96vw); display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+      width: min(960px, 96vw); display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .start-knappar .knapp { position: relative; padding: 14px 22px; border-radius: 16px;
       font-size: 1.05rem; font-weight: 800; text-decoration: none; color: #08131f;
       box-shadow: 0 5px 0 #0007; transition: transform .08s; }
@@ -165,6 +165,8 @@
        diagonal, cirkel, tvåfärgat), texten på en vit etikett i mitten */
     .k11 { overflow: hidden; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='48' height='20' fill='%23ef4444'/%3E%3Crect y='20' width='48' height='20' fill='%23fff'/%3E%3Crect y='40' width='48' height='20' fill='%2322c55e'/%3E%3Cpath d='M0 0 L26 30 L0 60Z' fill='%232563eb'/%3E%3Crect x='48' width='16' height='60' fill='%23facc15'/%3E%3Crect x='64' width='16' height='60' fill='%23f97316'/%3E%3Crect x='80' width='16' height='60' fill='%23facc15'/%3E%3Crect x='96' width='48' height='60' fill='%2338bdf8'/%3E%3Cpath d='M96 60 L144 0 L144 60Z' fill='%23a855f7'/%3E%3Crect x='144' width='48' height='60' fill='%23fff'/%3E%3Ccircle cx='168' cy='30' r='13' fill='%23ef4444'/%3E%3Crect x='192' width='48' height='30' fill='%2322c55e'/%3E%3Crect x='192' y='30' width='48' height='30' fill='%23facc15'/%3E%3C/svg%3E") center / cover no-repeat; }
     .k11 .etikett { background: #fff; padding: 3px 9px; border-radius: 9px; box-shadow: 0 1px 0 #0003; }
+    /* Kungalängden: en egen sida, i samma skyltfärger som där (kanten räknas av från luften) */
+    .start-knappar .k12 { padding: 12px 20px; border: 2px solid #c9a45c; background: #14302b; color: #f6ead0; }
     .knapp-video { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px;
       border-radius: 50%; border: 2px solid #fff; background: #e0453a; color: #fff;
       font-size: .72rem; cursor: pointer; padding-left: 3px; box-shadow: 0 2px 6px #000a; }
@@ -265,15 +267,22 @@
     body.startlage .view-toggle, body.startlage .explore-toggle-buttons,
     body.startlage .zoom-controls, body.startlage .maplibregl-control-container,
     body.startlage #spel-map .maplibregl-ctrl { display: none !important; }
-    /* surfplatta på höjden: smalare rad, så att den nedersta raden (med
-       Alla flaggor) inte hamnar under high five-gubben i hörnet */
-    @media (min-width: 701px) and (min-height: 700px) {
-      .start-knappar { width: min(900px, calc(100vw - 240px)); }
+    /* smalare rad på surfplattor och liggande telefoner, så att de nedersta
+       raderna inte hamnar under high five-gubben eller på länkarna i hörnen */
+    @media (min-width: 701px) {
+      .start-knappar { width: min(960px, calc(100vw - 240px)); }
+    }
+    /* liggande telefon: samma små knappar som på den stående */
+    @media (min-width: 701px) and (max-height: 500px) {
+      .start-knappar { gap: 8px; }
+      .start-knappar .knapp { padding: 11px 15px; font-size: .9rem; }
+      .start-knappar .k12 { padding: 9px 13px; }
     }
     @media (max-width: 700px) {
       /* raden centrerad och lyft: ljudknappen och hörngubben får plats under */
       .start-knappar { bottom: 104px; gap: 8px; }
       .start-knappar .knapp { padding: 11px 15px; font-size: .9rem; }
+      .start-knappar .k12 { padding: 9px 13px; }
       .start-hifi { right: 8px; bottom: 6px; }
       .start-hifi img { width: 54px; }
       .start-hifi span { font-size: .62rem; }
@@ -1298,6 +1307,10 @@
       <button class="knapp-video" id="start-video-usa" data-video="upoY8oEWyGY"
               title="Se videon d&auml;r du l&auml;r dig alla delstater">&#9654;</button></a>
     <a class="knapp k8" href="?region=world">&#127757; Hela v&auml;rlden</a>
+    <!-- kungalängden, en egen sida och bara på svenska, som flaggalleriet nedan -->
+    <a class="knapp k12" id="kung-knapp" hidden>&#128081; Kungal&auml;ngden
+      <button class="knapp-video" data-video="UbSn4Z0lPko"
+              title="Se videon d&auml;r du l&auml;r dig hela kungal&auml;ngden">&#9654;</button></a>
     <!-- flaggalleriet, bara på svenska: glob-spel.js sätter adressen och visar
          knappen där (engelska sajten byggs ur den här filen och ska inte länka dit) -->
     <a class="knapp k11" id="flagg-knapp" hidden><span class="etikett">&#128681; Alla flaggor</span></a>
@@ -1830,12 +1843,12 @@
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <!-- kakor.js före spelet: definierar kakSpara som spelet rapporterar till -->
-<script src="kakor.js?v=127"></script>
-<script src="glob-spel.js?v=127"></script>
+<script src="kakor.js?v=128"></script>
+<script src="glob-spel.js?v=128"></script>
 <!-- flaggtavlan (Flaggor på svenska sajten); använder glob-spel.js globaler -->
-<script src="flaggtavla.js?v=127"></script>
+<script src="flaggtavla.js?v=128"></script>
 <!-- flaggblixten (säg flaggans land på en minut, svenska sajten); efter flaggtavlan -->
-<script src="flaggblixt.js?v=127"></script>
+<script src="flaggblixt.js?v=128"></script>
 
 </body>
 </html>

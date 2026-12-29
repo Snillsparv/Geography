@@ -65,6 +65,21 @@ export function latDatabas(data = {}) {
     rader: lista => Object.entries(data[lista] || {}).filter(([k]) => !k.startsWith('bort-')).map(([, e]) => e),
     // true: databasen svarar med fel (ett nät som stoppar den)
     natfel(v) { nere = v; },
+    // sidor som frågar databasen med vanliga hämtningar (topplista.js): GET, POST och PATCH
+    async kopplaRest(kontext) {
+      await kontext.route(/firebasedatabase\.app\/highscores\/[^/]+\.json$/, r => {
+        if (nere) return r.abort();
+        const svara = (kod, v) => r.fulfill({ status: kod, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PATCH' }, body: JSON.stringify(v) });
+        const vag = 'highscores/' + decodeURIComponent(/\/([^/]+)\.json$/.exec(r.request().url())[1]);
+        const metod = r.request().method(), kropp = r.request().postDataJSON();
+        try {
+          if (metod === 'GET') return svara(200, las(vag));
+          if (metod === 'POST') { const name = '-T' + String(++nr).padStart(8, '0'); skriv({ [vag + '/' + name]: kropp }); return svara(200, { name }); }
+          if (metod === 'PATCH') { skriv(Object.fromEntries(Object.entries(kropp).map(([k, v]) => [vag + '/' + k, v]))); return svara(200, kropp); }
+          return svara(metod === 'OPTIONS' ? 200 : 405, null);
+        } catch (e) { return svara(401, { error: String(e.message) }); }
+      });
+    },
     // gäller sidan som är öppen: anropas igen efter en omladdning
     async koppla(sida) {
       if (!sida.latDatabas) {

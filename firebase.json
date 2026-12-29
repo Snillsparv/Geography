@@ -33,6 +33,11 @@
           "source": "/@(usa|USA|Usa){,/}",
           "destination": "/?region=usa",
           "type": 302
+        },
+        {
+          "source": "/@(kungar|Kungar|KUNGAR|kungalangden|Kungalangden|kungalängden|Kungalängden){,/}",
+          "destination": "/kungalangden.html",
+          "type": 302
         }
       ],
       "rewrites": [
@@ -181,7 +186,12 @@
         "assets/flaggbilder.json",
         "assets/flaggor/**",
         "assets/flaggalleri.json",
-        "flaggor.html"
+        "flaggor.html",
+        "assets/kungar/**",
+        "kungalangden.html",
+        "kungar.js",
+        "kungar-data.js",
+        "topplista.js"
       ],
       "rewrites": [
         {
