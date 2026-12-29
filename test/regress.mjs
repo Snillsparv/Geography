@@ -2,6 +2,7 @@
 // statisk server på :8099:  npx http-server . -p 8099 -s
 // Kör:  TESTV=<dataversion> node test/regress.mjs
 import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
 import { utanFirebase } from './lat-databas.mjs';
 import { testaTopplistor } from './topplistor.mjs';
 const BASE = process.env.TESTBASE || 'http://127.0.0.1:8099';
@@ -291,8 +292,14 @@ try {
     " && typeof rimligMinTid === 'function' && typeof HS_KEY === 'string' && HS_KEY.includes('sydamerika')",
     null, { timeout: 30000 });
   // klienten får aldrig vara strängare än database.rules.json — riktiga
-  // blixtrundor (Sydamerika 13 s) försvann när golvet låg på 1 s/land
-  ok('golvet speglar servern (Sydamerika 10 s)', await sp.evaluate('rimligMinTid()') === 10);
+  // blixtrundor (Sydamerika 13 s) försvann när golvet låg på 1 s/land.
+  // December 2026: 9,9 och 9,4 s försvann på 10 s-golvet, nu 7 s — och
+  // regelfilen ska säga samma sak som klienten.
+  const regelGolv = +(/glob-sydamerika-highscores\$\/\) \? (\d+(?:\.\d+)?) :/.exec(
+    readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')) || [])[1];
+  const klientGolv = await sp.evaluate('rimligMinTid()');
+  ok('golvet speglar servern (Sydamerika 7 s, 9,4 s räknas)',
+    klientGolv === 7 && regelGolv === 7 && 9.4 >= klientGolv && 6.9 < klientGolv, JSON.stringify({ klientGolv, regelGolv }));
   ok('fmtTid: tiondelar med komma', await sp.evaluate(
     "fmtTid(13.7) === '0:13,7' && fmtTid(13) === '0:13' && fmtTid(83.4) === '1:23,4' && fmtTid(5.96) === '0:06'"));
   // utmaningsknappen ska ligga FÖRE topplistan (ingen hittade den längst ner)
@@ -337,7 +344,7 @@ try {
   // under golvet: rundan avvisas men spelaren får veta VARFÖR
   const blixt = await sp.evaluate(`(async () => {
     startSeterra();
-    seterraStartTime = Date.now() - 8200;   // 8,2 s < golvet 10 s
+    seterraStartTime = Date.now() - 6200;   // 6,2 s < golvet 7 s
     seterraCorrect = seterraTotal; seterraWrong = 3;
     endSeterra();
     const entry = await sparaMedNamn('Testbarn');
@@ -349,7 +356,7 @@ try {
     blixt.entry && /Blixtsnabbt/.test(blixt.text), blixt.text.slice(0, 90));
   await sp.close();
 } catch (e) {
-  ok('golvet speglar servern (Sydamerika 10 s)', false, String(e).slice(0, 140));
+  ok('golvet speglar servern (Sydamerika 7 s, 9,4 s räknas)', false, String(e).slice(0, 140));
 }
 
 // ── v96: Länder/Huvudstäder i quizen (bara svenska sajten) ──
@@ -382,7 +389,7 @@ try {
   })()`);
   ok('huvudstadsväxeln syns och byter läge', r.landForst && r.lage && r.sparat === 'huvudstad', JSON.stringify(r).slice(0, 160));
   ok('huvudstäder: egen topplista, samma golv',
-    r.key === 'huvudstad-glob-sydamerika-highscores' && r.golv === 10, r.key);
+    r.key === 'huvudstad-glob-sydamerika-highscores' && r.golv === 7, r.key);
   ok('huvudstäder: frågar efter huvudstaden', r.fragaOk);
   ok('huvudstäder: ledtråden är huvudstadens regel (kursiv)', r.em);
   ok('huvudstäder: feedback "X är huvudstad i Y"', r.fb);
@@ -459,7 +466,7 @@ try {
   ok('städer: Bildquiz + Huvudstäder klickar på staden',
     start.stad && start.runda === 13 && start.fraga && start.hitta === 'Klicka på huvudstaden:'
     && lager.mal === 13 && lager.prickar === 'none', JSON.stringify({ ...start, ...lager }).slice(0, 200));
-  ok('städer: egen topplista, samma golv', start.key === 'huvudstad-stad-glob-sydamerika-highscores' && start.golv === 10, start.key);
+  ok('städer: egen topplista, samma golv', start.key === 'huvudstad-stad-glob-sydamerika-highscores' && start.golv === 7, start.key);
   ok('städer: landbilderna avslagna, knappen syns', start.tackta && start.knapp);
   // riktiga klick: kameran över frågans stad, ett fel på en annan stad
   // som syns på kartan, sedan rätt
@@ -590,9 +597,14 @@ try {
     }
     const malta = huvudstadGj.features.find(f => f.properties.namn === 'Valletta');
     const jakarta = huvudstadGj.features.find(f => f.properties.namn === 'Jakarta');
+    const ekv = HUVUDSTAD.get('Ekvatorialguinea');
     return { n: huvudstadGj.features.length, fel, valletta: malta && malta.geometry.coordinates,
-      jakarta: jakarta && jakarta.geometry.coordinates };
+      jakarta: jakarta && jakarta.geometry.coordinates,
+      ekv: ekv && { stad: ekv.huvudstad, not: ekv.not, prick: huvudstadGj.features.some(f => f.properties.namn === 'Ciudad de la Paz') } };
   })()`);
+  // Ekvatorialguinea bytte huvudstad i januari 2026 (Malabo → Ciudad de la Paz)
+  ok('Ekvatorialguineas huvudstad är Ciudad de la Paz (sedan januari 2026)',
+    plats.ekv && plats.ekv.stad === 'Ciudad de la Paz' && plats.ekv.prick && /Malabo/.test(plats.ekv.not || ''), JSON.stringify(plats.ekv));
   // Jakarta: Java är ritad ~2° söder om den riktiga — staden ska ligga på
   // den ritade Java (lat < -7.9), inte på Sumatras östkust
   ok('huvudstäderna ligger på sitt eget lands bild', plats.n >= 200 && plats.fel.length === 0
@@ -862,7 +874,7 @@ try {
     val.knappar.join('|') === 'Länder|Huvudstäder|Flaggor' && val.iQuiz && val.aktiv === 'flagga' && val.treVal, val.knappar.join('|'));
   ok('flaggtavla: valet sparas och loggas', val.lage && !val.hs && val.sparat === 'flagga' && val.utforskaOrord
     && /"fraga":"flagga"/.test(val.kaka) && /"quiz":"klassisk"/.test(val.kaka), JSON.stringify(val).slice(0, 200));
-  ok('flaggtavla: egen topplista, samma golv', val.key === 'flagga-glob-sydamerika-highscores' && val.golv === 10, val.key);
+  ok('flaggtavla: egen topplista, samma golv', val.key === 'flagga-glob-sydamerika-highscores' && val.golv === 7, val.key);
   ok('flaggtavla: tavlan har en flaggknapp per land, kartans knappar göms',
     val.tavlaSyns && val.n === val.total && val.n === 13 && val.sammaLander && val.knappar2
     && val.karta === 'täckt' && val.kontroller && val.forladdat && val.inert,
@@ -1445,6 +1457,114 @@ try {
   ok('flaggtavla: rundturens Flaggor-steg pekar på Klassiskt Quiz som Huvudstäder-steget', turEl.hs && turEl.fl, JSON.stringify(turEl));
   ok('flaggtavla: inga JS-fel', fFel.filter(e => !/firebase/i.test(e)).length === 0, fFel.join(' | ').slice(0, 160));
   await fp.close();
+  // v117: vippan "Hittade flaggor längst ner" i tavlans statusrad (av från
+  // början, sparas): på flyttas varje hittad flagga längst ner (efter en
+  // stund på sin plats), efter de som hittats före den, och de kvarvarande
+  // står kvar i blandningens ordning. På/av mitt i rundan ordnar om tavlan
+  // direkt. Ett dubbelklick på rätt flagga blir inget fel på grannen som
+  // glider in, och tangentbordet tappar inte platsen.
+  {
+    const sp = await browser.newPage({ viewport: { width: 1100, height: 750 } });
+    const sFel = [];
+    sp.on('pageerror', e => sFel.push(String(e)));
+    await sp.addInitScript(INIT_LS);
+    await sp.goto(BASE + '/glob.html?region=sydamerika', { waitUntil: 'domcontentloaded' });
+    await sp.waitForFunction("document.getElementById('spel-load').style.display === 'none' && typeof switchMode === 'function' && COUNTRIES.length > 0",
+      null, { timeout: 30000 });
+    await sp.evaluate("switchMode('seterra', true); document.querySelector('#fraga-val [data-fraga=\"flagga\"]').click()");
+    await sp.waitForFunction("seterraTarget && document.querySelectorAll('#flaggtavla .tavla-rutnat .tavla-ruta').length === COUNTRIES.length",
+      null, { timeout: 15000 });
+    const ORDN = "[...document.querySelectorAll('#flaggtavla .tavla-rutnat .tavla-ruta')].map(b => +b.dataset.gid)";
+    const svara = async () => {
+      const gid = await sp.evaluate('seterraTarget.gid');
+      await sp.click(`#flaggtavla .tavla-rutnat .tavla-ruta[data-gid="${gid}"]`);
+      await sp.waitForTimeout(150);
+      return gid;
+    };
+    const vanta = () => sp.waitForFunction("!document.querySelector('#flaggtavla .tavla-spoke')", null, { timeout: 5000 }).then(() => sp.waitForTimeout(400));
+    const dubbel = async () => {
+      const gid = await sp.evaluate('seterraTarget.gid');
+      const r = await sp.evaluate(`(() => { const r = document.querySelector('#flaggtavla .tavla-rutnat .tavla-ruta[data-gid="${gid}"] .tavla-kort').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await sp.mouse.click(r.x, r.y);
+      await sp.waitForTimeout(250);
+      await sp.mouse.click(r.x, r.y);           // andra klicket i ett dubbelklick
+      await sp.waitForTimeout(500);
+      await sp.mouse.click(r.x, r.y);           // ett klick till när grannen just glidit in
+      return gid;
+    };
+    const k0 = await sp.evaluate(`(() => { const b = document.querySelector('#flaggtavla .ts-sist');
+      return { finns: !!b && !!b.closest('.tavla-status'), roll: b && b.getAttribute('role'), pa: b && b.getAttribute('aria-checked'),
+        namn: b && b.textContent, utanEtikett: !!b && !b.hasAttribute('aria-label'), syns: !!b && b.offsetWidth > 0,
+        sparat: localStorage.getItem('flaggtavla-hittade-sist') }; })()`);
+    const fore = await sp.evaluate(ORDN);
+    const a1 = await svara();
+    const avOrdn = await sp.evaluate(ORDN);
+    await sp.click('#flaggtavla .ts-sist');
+    await sp.waitForTimeout(500);
+    const paOrdn = await sp.evaluate(ORDN);
+    const kPa = await sp.evaluate("({ pa: document.querySelector('#flaggtavla .ts-sist').getAttribute('aria-checked'), sparat: localStorage.getItem('flaggtavla-hittade-sist') })");
+    await vanta();
+    const a2 = await svara();
+    await sp.waitForTimeout(250);              // ~400 ms: står kvar på sin plats
+    const kvarStund = await sp.evaluate(`${ORDN}.pop() !== ${a2}`);
+    await sp.waitForTimeout(350);              // ~750 ms: flyttad, kopian bleknar
+    const spoke = await sp.evaluate("[...document.querySelectorAll('#flaggtavla .tavla-spoke')].map(k => ({ gid: k.dataset.gid || null, dold: k.getAttribute('aria-hidden'), inert: k.inert, klick: getComputedStyle(k).pointerEvents }))");
+    await vanta();
+    const fel0 = await sp.evaluate('seterraWrong');
+    const a3 = await dubbel();
+    await vanta();
+    const fel1 = await sp.evaluate('seterraWrong');
+    const tre = await sp.evaluate(ORDN);
+    const kvar = g => fore.filter(x => !g.includes(x));
+    // tangentbordet: Enter på rätt flagga, fokus till flaggan som tar dess plats
+    const tg = await sp.evaluate(`(() => { const b = document.querySelector('#flaggtavla .tavla-rutnat .tavla-ruta[data-gid="' + seterraTarget.gid + '"]');
+      let n = b.nextElementSibling; while (n && n.classList.contains('hittad')) n = n.nextElementSibling; b.focus();
+      return { gid: +b.dataset.gid, nasta: n ? +n.dataset.gid : null }; })()`);
+    await sp.keyboard.press('Enter');
+    await sp.waitForTimeout(250);
+    await sp.keyboard.press('Enter');         // dubbeltryck: den hittade står kvar
+    await sp.waitForTimeout(550);
+    await sp.keyboard.press('Enter');         // strax efter flytten: inget svar på grannen
+    await vanta();
+    const felT = await sp.evaluate('seterraWrong');
+    const tgEfter = await sp.evaluate(`({ fokus: document.activeElement && +document.activeElement.dataset.gid, sist: ${ORDN}.pop(),
+      inga: document.querySelectorAll('#flaggtavla .tavla-spoke').length })`);
+    // av igen: tillbaka till blandningen
+    await sp.click('#flaggtavla .ts-sist');
+    await sp.waitForTimeout(500);
+    const avIgen = await sp.evaluate(ORDN);
+    ok('flaggtavla: vippan Hittade flaggor längst ner står i statusraden, av från början',
+      k0.finns && k0.roll === 'switch' && k0.pa === 'false' && k0.namn === 'Hittade flaggor längst ner' && k0.utanEtikett && k0.syns && k0.sparat === null,
+      JSON.stringify(k0));
+    ok('flaggtavla: av: en hittad flagga står kvar på sin plats', JSON.stringify(avOrdn) === JSON.stringify(fore), '');
+    ok('flaggtavla: på (mitt i rundan): de hittade sist, de andra i blandningens ordning, sparas',
+      kPa.pa === 'true' && kPa.sparat === '1' && paOrdn[paOrdn.length - 1] === a1
+      && JSON.stringify(paOrdn.slice(0, -1)) === JSON.stringify(kvar([a1])), JSON.stringify({ kPa, a1, sist: paOrdn.slice(-2) }));
+    ok('flaggtavla: på: den hittade står kvar en stund och hamnar sedan sist, efter de som hittats före den',
+      kvarStund && JSON.stringify(tre.slice(-3)) === JSON.stringify([a1, a2, a3]) && JSON.stringify(tre.slice(0, -3)) === JSON.stringify(kvar([a1, a2, a3])),
+      JSON.stringify({ sist: tre.slice(-3), vantat: [a1, a2, a3] }));
+    ok('flaggtavla: den hittade bleknar bort där den stod (en kopia utan gid och klick)',
+      spoke.length === 1 && spoke[0].gid === null && spoke[0].dold === 'true' && spoke[0].inert && spoke[0].klick === 'none' && tgEfter.inga === 0,
+      JSON.stringify({ spoke, efter: tgEfter.inga }));
+    ok('flaggtavla: på: ett dubbelklick på rätt flagga blir inget fel på grannen som glider in', fel1 === fel0,
+      JSON.stringify({ fel0, fel1 }));
+    ok('flaggtavla: tangentbordet: fokus till flaggan som tar den hittades plats, och dubbla Enter blir inget fel',
+      tg.nasta !== null && tgEfter.fokus === tg.nasta && tgEfter.sist === tg.gid && felT === fel1, JSON.stringify({ tg, tgEfter, felT, fel1 }));
+    ok('flaggtavla: av igen: tillbaka till blandningens ordning', JSON.stringify(avIgen) === JSON.stringify(fore), '');
+    // Utforska har ingen statusrad och ingen vippa; vippan minns sitt läge
+    await sp.click('#flaggtavla .ts-sist');
+    await sp.reload({ waitUntil: 'domcontentloaded' });
+    await sp.waitForFunction("document.getElementById('spel-load').style.display === 'none' && COUNTRIES.length > 0", null, { timeout: 30000 });
+    const kLadd = await sp.evaluate("document.querySelector('#flaggtavla .ts-sist').getAttribute('aria-checked')");
+    await sp.evaluate("switchMode('explore', true); document.querySelector('#utforska-val [data-utforska=\"flagga\"]').click()");
+    await sp.waitForTimeout(400);
+    const utf = await sp.evaluate("({ tavla: !document.getElementById('flaggtavla').hidden, vippa: document.querySelector('#flaggtavla .ts-sist').offsetWidth })");
+    ok('flaggtavla: vippan minns sitt läge, och Utforska visar den inte', kLadd === 'true' && utf.tavla && utf.vippa === 0,
+      JSON.stringify({ kLadd, utf }));
+    ok('flaggtavla: Hittade flaggor längst ner utan JS-fel', sFel.filter(e => !/firebase/i.test(e)).length === 0, sFel.join(' | ').slice(0, 160));
+    await sp.close();
+  }
   // Hela världen: på väg ut ur en flaggregion (←) och in i världsvalet syns
   // ingen gammal tavla och ingen växel; världsrundan får sin egen tavla.
   // Tvillingflaggan på tavlan räknas inte som fel. Kartans utforska-tooltip
@@ -4179,9 +4299,15 @@ try {
     await mp.evaluate(`document.querySelector('.mode-btn[data-mode="seterra"]').click()`);
     await mp.waitForFunction(tavlaKlar, null, { timeout: 10000 });
     await mp.waitForTimeout(600);
-    // rätt svar: minnesbilden och texten visas i panelen
-    await mp.evaluate("[...document.querySelectorAll('#flaggtavla .tavla-ruta')].find(r => r.dataset.gid === String(seterraTarget.gid)).click()");
-    await mp.waitForTimeout(900);
+    // rätt svar: minnesbilden och texten visas i panelen. Några flaggor
+    // (Franska Guyana i Sydamerika) har ännu ingen text från Jonas: svara
+    // då vidare tills en flagga med text visas, annars fallerar testet
+    // slumpvis när den råkar komma först.
+    for (let f = 0; f < 4; f++) {
+      await mp.evaluate("[...document.querySelectorAll('#flaggtavla .tavla-ruta')].find(r => r.dataset.gid === String(seterraTarget.gid)).click()");
+      await mp.waitForTimeout(900);
+      if (await mp.evaluate("!!document.querySelector('.seterra-feedback .flagg-minnestext')")) break;
+    }
     const ut = { vy: `${w}x${h}`, ...(await mp.evaluate(SVEP)) };
     await ctx.close();
     return ut;

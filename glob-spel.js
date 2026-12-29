@@ -409,7 +409,7 @@ function resetOverlays() {
 // cachar hårt, och en gammal glob-spel.js mot nya datafiler gav trasiga
 // halvlägen (döda flikar/klick). V bumpas i EN konstant här och i
 // glob.html:s skriptreferens — aldrig fler handbumpade URL:er.
-const V = '127';
+const V = '129';
 // På *.githack.com (förhandslänkar) klarar proxyn varken stora filer eller
 // range-requests pålitligt — datafilerna hämtas då direkt från GitHubs
 // råfilsserver (206 + CORS verifierat). /ägare/repo/gren läses ur sidans URL.
@@ -3711,13 +3711,15 @@ function endSeterra() {
 // avvisar) och inte heller strängare: golvet låg länge på en sekund per
 // land, och då försvann äkta blixtrundor spårlöst — Sydamerika på 13 s
 // sparades men 12,9 s kastades, fast servern godkänner ner till 10 s.
+// Sydamerika sänktes 10 → 7 s i december 2026: en spelare klarade länderna
+// på 9,9 och 9,4 s (cirka 0,7 s per klick) och kom inte med på listan.
 // Golvet gäller sparande, uppladdning OCH visning.
 function rimligMinTid() {
   const k = HS_KEY || '';
   if (/glob-(afrika|asien|europa|usa)-highscores$/.test(k)) return 40;
   if (/glob-sverige-highscores$/.test(k)) return 22;
   if (/glob-(nordamerika|oceanien)-highscores$/.test(k)) return 11;
-  if (/glob-sydamerika-highscores$/.test(k)) return 10;
+  if (/glob-sydamerika-highscores$/.test(k)) return 7;
   if (/glob-vastindien-highscores$/.test(k)) return 7;
   if (/glob-world-highscores-alla$/.test(k)) return 170;
   if (/glob-world-highscores-100$/.test(k)) return 85;

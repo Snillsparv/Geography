@@ -777,12 +777,11 @@
   {
    "land": "Ekvatorialguinea",
    "region": "afrika",
-   "huvudstad": "Malabo",
-   "lat": 3.75,
-   "lon": 8.7833,
-   "karta": [9.8709, 2.1721],
-   "association": "En fågel använder den röda färgen på markören för att MÅLA sitt BO",
-   "not": "Ny huvudstad Ciudad de la Paz byggs"
+   "huvudstad": "Ciudad de la Paz",
+   "lat": 1.5833,
+   "lon": 10.8167,
+   "association": "",
+   "not": "Huvudstad sedan januari 2026 (tidigare Malabo)"
   },
   {
    "land": "Namibia",
